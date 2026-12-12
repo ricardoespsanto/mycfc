@@ -21,15 +21,21 @@ templ TrainingPrescriptionChoices(page TrainingPrescriptionChoicesPage) {
 
 templ trainingPrescriptionChoicesContent(page TrainingPrescriptionChoicesPage) {
 	@components.PageHeader("Treino", "Escolher prescrição", "Esta sessão tem prescrições privadas para mais do que um atleta sob a sua responsabilidade.", nil)
+	if len(page.Choices) == 0 {
+		@components.EmptyState("Sem prescrições disponíveis", "Não há uma revisão publicada acessível nesta sessão. Volte aos treinos para consultar o planeamento disponível.")
+	}
+	if len(page.Choices) > 0 {
 	@components.RecordList("Prescrições desta sessão") {
 		for _, choice := range page.Choices {
-			<li>
+			<li class="record-item record-item--stacked">
 				<div>
-					<strong>{ choice.Athlete }</strong>
-					<p>Revisão { fmt.Sprint(choice.Revision) } · publicada em { choice.PublishedAt }</p>
+					<h2>{ choice.Athlete }</h2>
+					<p class="record-meta">Revisão { fmt.Sprint(choice.Revision) } · publicada em { choice.PublishedAt }</p>
 				</div>
-				<a class="action action--quiet" href={ templ.SafeURL("/treinos/prescricoes/" + choice.ID) }>Abrir prescrição</a>
+				<a class="action action--primary" href={ templ.SafeURL("/treinos/prescricoes/" + choice.ID) }>Ver prescrição de { choice.Athlete }</a>
 			</li>
 		}
 	}
+	}
+	<p><a href="/treinos/estruturados">Voltar aos treinos publicados</a></p>
 }

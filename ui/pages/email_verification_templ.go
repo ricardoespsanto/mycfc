@@ -67,17 +67,17 @@ func emailVerificationContent(page EmailVerificationPage) templ.Component {
 			templ_7745c5c3_Var2 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section class=\"auth-card\" aria-labelledby=\"email-verification-title\"><p class=\"eyebrow\">Conta MyCFCoimbra</p>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section class=\"auth-card auth-card--login auth-card--entry\" aria-labelledby=\"email-verification-title\"><p class=\"eyebrow\">Conta MyCFCoimbra</p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if page.Success {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<h1 id=\"email-verification-title\">Email confirmado</h1><p>O endereço de email foi confirmado com sucesso.</p><p><a class=\"action\" href=\"/login\">Iniciar sessão</a></p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<h1 id=\"email-verification-title\">Email confirmado</h1><p>O endereço de email foi confirmado com sucesso.</p><p><a class=\"action action--primary\" href=\"/login\">Iniciar sessão</a></p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<h1 id=\"email-verification-title\">Não foi possível confirmar o email</h1><p>O link é inválido, já foi utilizado ou expirou. Inicie sessão para pedir um novo link no seu perfil.</p><p><a class=\"action\" href=\"/login\">Iniciar sessão</a></p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<h1 id=\"email-verification-title\">Não foi possível confirmar o email</h1><p>O link é inválido, já foi utilizado ou expirou. Inicie sessão para pedir um novo link no seu perfil.</p><p><a class=\"action action--primary\" href=\"/login\">Iniciar sessão</a></p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

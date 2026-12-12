@@ -547,7 +547,7 @@ func TestProfileDeepLinkMetadataNamesOwningArea(t *testing.T) {
 		actor            CurrentUser
 		breadcrumbs      []string
 	}{
-		{name: "self", base: "/perfil", area: "Conta", actor: CurrentUser{ID: subjectID, Name: "Leonor"}},
+		{name: "self", base: "/perfil", area: "Conta", actor: CurrentUser{ID: subjectID, Name: "Leonor"}, breadcrumbs: []string{"Hoje"}},
 		{name: "guardian", base: "/perfil/dependentes/" + subjectID.String(), area: "Família", actor: CurrentUser{ID: actorID, Name: "Marta"}, breadcrumbs: []string{"Menores a cargo"}},
 		{name: "administrator", base: "/admin/membros/" + subjectID.String() + "/perfil", area: "Administração", actor: CurrentUser{ID: actorID, Name: "Beatriz", IsAdmin: true}, breadcrumbs: []string{"Membros", "Leonor Rodrigues"}},
 	} {
@@ -564,6 +564,18 @@ func TestProfileDeepLinkMetadataNamesOwningArea(t *testing.T) {
 			}
 			if tc.actor.ID != subjectID && page.Meta.SubjectContext != record.Name {
 				t.Fatalf("subject context = %q", page.Meta.SubjectContext)
+			}
+			if len(page.Meta.Navigation) == 0 {
+				t.Fatal("profile lost capability-derived navigation")
+			}
+			var html bytes.Buffer
+			if err := pages.Profile(page).Render(context.Background(), &html); err != nil {
+				t.Fatal(err)
+			}
+			for _, required := range []string{`aria-label="Localização atual"`, `class="app-shell"`, `aria-label="Conta atual"`, `href="/legal/privacidade"`} {
+				if !strings.Contains(html.String(), required) {
+					t.Errorf("profile shell missing %q", required)
+				}
 			}
 		})
 	}

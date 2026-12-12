@@ -30,6 +30,11 @@ import (
 )
 
 type StructuredTraining struct {
+	Announcements    CoachAnnouncementStore
+	Notes            CoachNoteStore
+	Attendance       TrainingAttendanceStore
+	AttendancePeriod TrainingAttendancePeriodStore
+	SelfReports      TrainingSelfReportStore
 	Placements       *TrainingPlacements
 	Workouts         *StructuredWorkout
 	Reuse            *StructuredReuse
@@ -225,6 +230,7 @@ func (h StructuredTraining) renderIndex(w http.ResponseWriter, r *http.Request, 
 		page.AllSubjectsSelected = selectedSubject == nil
 		for _, subject := range subjects {
 			page.Subjects = append(page.Subjects, pages.StructuredTrainingSubjectChoice{ID: subject.ID.String(), Name: subject.Name, Selected: selectedSubject != nil && selectedSubject.ID == subject.ID, Self: subject.ID == user.ID})
+			if subject.ID == user.ID && h.SelfReports != nil { page.SelfReportLink = true }
 		}
 	}
 	page.Meta = h.meta(r, user, page.Management)
@@ -269,6 +275,9 @@ func (h StructuredTraining) renderIndex(w http.ResponseWriter, r *http.Request, 
 			currentGroup = &g
 		}
 		day := r.URL.Query().Get("day")
+		if day == "" {
+			day = structuredWorkspaceWeekday(page.Audiences, page.SelectedGroupID, page.SelectedWeekID, r.URL.Query().Get("weekday"))
+		}
 		if returned := structuredPlannerReturnDay(page.PlannerReturnURL); returned != "" {
 			day = returned
 		}
@@ -487,7 +496,7 @@ func (h StructuredTraining) PrescriptionDetail(w http.ResponseWriter, r *http.Re
 		PerceivedExertion: row.PerceivedExertion, RecoveryFeeling: row.RecoveryFeeling, PerceptionNote: row.PerceptionNote,
 		OutcomeUpdatedAt: row.OutcomeUpdatedAt, OutcomeVersion: row.OutcomeVersion,
 	}}, h.location())
-	page := pages.StructuredTrainingPage{Audiences: audiences}
+	page := pages.StructuredTrainingPage{Audiences: audiences, SelfReportLink: row.AthleteUserID == user.ID && h.SelfReports != nil}
 	if readErr != nil {
 		page.Error = trainingScheduleDisplayError(readErr)
 	}
@@ -3522,7 +3531,7 @@ func assembleStructuredTraining(rows []structuredTrainingRow, location *time.Loc
 			if scheduleErr == nil && schedule.Precision == TrainingScheduleInterval {
 				when = row.startsAt.In(location).Format("02/01/2006 15:04") + "–" + row.endsAt.In(location).Format("15:04")
 			}
-			week.Sessions = append(week.Sessions, pages.StructuredTrainingSession{ID: row.sessionID.String(), Title: row.sessionTitle, Description: row.sessionDescription, When: when, EntryKind: row.entryKind, StartsOn: schedule.Date, EndsOn: view.EndsOn, StartsAt: view.StartsAt, EndsAt: view.EndsAt, Status: row.sessionStatus, Schedule: view, WriteUnsupported: scheduleErr != nil || schedule.Precision != TrainingScheduleInterval, UnsupportedMessage: trainingScheduleUnsupportedMessage})
+			week.Sessions = append(week.Sessions, pages.StructuredTrainingSession{ID: row.sessionID.String(), Title: row.sessionTitle, Description: row.sessionDescription, When: when, EntryKind: row.entryKind, StartsOn: schedule.Date, EndsOn: view.EndsOn, StartsAt: view.StartsAt, EndsAt: view.EndsAt, StartInstant: row.startsAt, EndInstant: row.endsAt, Status: row.sessionStatus, Schedule: view, WriteUnsupported: scheduleErr != nil || schedule.Precision != TrainingScheduleInterval, UnsupportedMessage: trainingScheduleUnsupportedMessage})
 		}
 		session := &week.Sessions[len(week.Sessions)-1]
 		appendStructuredTrainingContent(session, row, location)

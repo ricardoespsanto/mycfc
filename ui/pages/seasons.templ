@@ -54,12 +54,18 @@ templ seasonsContent(page SeasonsPage) {
 		@components.PageHeader("Administração", "Épocas", "Configure as datas do clube e escolha deliberadamente a época atual.", []components.PageAction{{Label: "Criar época", Href: page.CreateURL, Variant: "primary"}, {Label: "Voltar", Href: page.ReturnURL, Variant: "quiet"}})
 		@components.StatusMessage(page.Success, "success")
 		@components.StatusMessage(page.Error, "error")
-		if !page.HasCurrent {
+		if !page.HasCurrent && page.Error == "" {
 			@components.Callout("Sem época atual", "Crie uma época com datas explícitas e selecione-a depois. Criar uma época não a torna atual.", "info")
+		} else if page.HasCurrent {
+			<p class="form-help">A época atual está identificada como Atual quando aparece nesta página. As outras épocas só mudam após pré-visualização e confirmação.</p>
 		}
-		if len(page.Rows) == 0 {
-			@components.EmptyState("Ainda sem épocas", "Introduza o código, o nome e as datas escolhidas pelo clube.")
-		} else {
+		if len(page.Rows) == 0 && page.Error == "" {
+			if page.PreviousURL != "" {
+				@components.EmptyState("Sem épocas nesta página", "Volte à página anterior para consultar as épocas configuradas.")
+			} else {
+				@components.EmptyState("Ainda sem épocas", "Introduza o código, o nome e as datas escolhidas pelo clube.")
+			}
+		} else if len(page.Rows) > 0 {
 			@components.RecordList("Épocas do clube") {
 				for _, season := range page.Rows {
 					@components.RecordItem(season.Name, season.SelectURL, season.Code) {
@@ -68,10 +74,7 @@ templ seasonsContent(page SeasonsPage) {
 							if season.Current {
 								@components.Badge("Atual", "success")
 							} else {
-								<a
-									class="action action--secondary"
-									href={ templ.SafeURL(season.SelectURL) }
-								>Selecionar como atual</a>
+								<span class="record-meta">Abra a época para pré-visualizar a seleção como atual.</span>
 							}
 						</div>
 					}

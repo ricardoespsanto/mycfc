@@ -558,6 +558,12 @@ function finishTaskClose(dialog, restoreFocus = true) {
 
 function completeTaskClose(dialog) {
   const state = taskState(dialog);
+  const routeReturn = dialog.dataset.taskRouteReturn;
+  if (routeReturn) {
+    state.dirty = false;
+    window.location.assign(routeReturn);
+    return;
+  }
   if (state.historyOwned) {
     state.restoringHistory = true;
     window.history.back();
@@ -677,8 +683,11 @@ for (const dialog of document.querySelectorAll("dialog[data-task-surface], dialo
     requestTaskClose(dialog);
   });
   dialog.addEventListener("keydown", (event) => containDialogFocus(dialog, event));
-  dialog.querySelector("form[data-task-form]")?.addEventListener("input", () => { taskState(dialog).dirty = true; });
-  dialog.querySelector("form[data-task-form]")?.addEventListener("change", () => { taskState(dialog).dirty = true; });
+  for (const taskForm of dialog.querySelectorAll("form[data-task-form]")) {
+    taskForm.addEventListener("input", () => { taskState(dialog).dirty = true; });
+    taskForm.addEventListener("change", () => { taskState(dialog).dirty = true; });
+    taskForm.addEventListener("submit", () => { taskState(dialog).dirty = false; });
+  }
 	if (openOnLoad) {
 		const panel = dialog.closest("[data-tab-panel]");
 		const navigation = panel?.closest("[data-tab-scope]")?.querySelector("[data-collection-tabs]");
@@ -694,6 +703,12 @@ document.querySelector("dialog[data-task-discard-confirmation]")?.addEventListen
 });
 document.querySelector("dialog[data-task-discard-confirmation]")?.addEventListener("keydown", (event) => {
   containDialogFocus(event.currentTarget, event);
+});
+
+window.addEventListener("beforeunload", (event) => {
+  if (!isDialog(activeTaskDialog) || !activeTaskDialog.dataset.taskRouteReturn || !taskState(activeTaskDialog).dirty) return;
+  event.preventDefault();
+  event.returnValue = "";
 });
 
 window.addEventListener("popstate", () => {

@@ -95,7 +95,11 @@ templ suggestionsContent(page SuggestionsPage) {
 			@components.SectionHeading("Acompanhamento", "As minhas sugestões", "Consulte o estado e as respostas da equipa.")
 		}
 		if len(page.Items) == 0 {
-			@components.EmptyState("Ainda sem sugestões", suggestionEmptyText(page.Management))
+			if page.PreviousURL != "" {
+				@components.EmptyState("Sem sugestões nesta página", "Volte à página anterior para consultar as sugestões disponíveis.")
+			} else {
+				@components.EmptyState("Ainda sem sugestões", suggestionEmptyText(page.Management))
+			}
 		}
 		if len(page.Items) > 0 {
 			@components.RecordList("Sugestões") {
@@ -103,7 +107,7 @@ templ suggestionsContent(page SuggestionsPage) {
 					<li class="record-item record-item--stacked">
 						<div class="record-item__copy">
 							<h3>{ item.Subject }</h3>
-							<p class="record-meta">{ suggestionItemMeta(item) }</p>
+							<p class="record-meta">{ suggestionItemMeta(item) } · { suggestionStatusLabel(item.Status) }</p>
 							if page.Management {
 								<p><strong>Enviada por:</strong> { item.RequesterName }</p>
 							}
@@ -114,7 +118,8 @@ templ suggestionsContent(page SuggestionsPage) {
 							<div class="callout"><strong>Resposta da equipa</strong><p>{ item.StaffResponse }</p><p class="record-meta">{ suggestionResponseMeta(item) }</p></div>
 						}
 						if page.Management && page.CanTriage {
-							<form class="form-layout" method="post" action={ "/admin/sugestoes/" + item.ID }>
+							<details class="disclosure suggestion-triage" open?={ len(page.TriageErrors) > 0 }><summary>Rever triagem: { item.Subject }</summary>
+						<form class="form-layout" method="post" action={ "/admin/sugestoes/" + item.ID }>
 								@page.Form.CSRFField
 								<input type="hidden" name="updated_at" value={ item.UpdatedAt }/>
 								@components.FieldLabel("suggestion-status-"+item.ID, "Estado", true)
@@ -128,6 +133,7 @@ templ suggestionsContent(page SuggestionsPage) {
 								@components.FieldHelp("suggestion-response-help-"+item.ID, "Obrigatória para concluir ou não avançar com a sugestão.")
 								<button type="submit">Guardar triagem</button>
 							</form>
+						</details>
 						}
 					</li>
 				}

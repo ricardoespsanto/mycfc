@@ -244,6 +244,9 @@ func TestDashboardTodayOmitsNextEventSectionWhenDayIsEmpty(t *testing.T) {
 	if !strings.Contains(body, `class="action action--quiet" href="/events">Ver agenda</a>`) {
 		t.Errorf("empty Today page does not render the styled agenda action: %q", body)
 	}
+	if strings.Contains(body, `href="/treinos/presencas"`) || !strings.Contains(body, `href="/perfil">O meu perfil`) {
+		t.Fatal("non-athlete Today inferred own attendance authority or lost profile")
+	}
 	for _, unwanted := range []string{"A seguir", "Dia tranquilo", "Sem atividades pendentes para hoje."} {
 		if strings.Contains(body, unwanted) {
 			t.Errorf("empty Today page unexpectedly contains %q", unwanted)
@@ -267,7 +270,7 @@ func TestDashboardTodayComposesBoundedCapabilityModules(t *testing.T) {
 	response := httptest.NewRecorder()
 	dashboard.Today(response, request.WithContext(context.WithValue(request.Context(), currentUserKey{}, user)))
 	body := response.Body.String()
-	for _, want := range []string{"Olá, Maria", "A seguir", "Treino da manhã", "Rita Silva", "Acesso ativo", "Competição", `href="/perfil"`, "Abrir perfil de Maria Silva"} {
+	for _, want := range []string{"Olá, Maria", "A seguir", "Treino da manhã", "Rita Silva", "Acesso ativo", "Competição", `href="/perfil"`, `href="/treinos/presencas"`, "Abrir perfil de Maria Silva"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("Today does not contain %q", want)
 		}

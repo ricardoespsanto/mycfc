@@ -72,6 +72,7 @@ type ReleaseChecker interface {
 }
 
 type Dashboard struct {
+	CoachPlanning          *StructuredTraining
 	Store                  DashboardStore
 	Fleet                  FleetStore
 	Equipment              EquipmentStore
@@ -211,8 +212,12 @@ func (h Dashboard) Today(w http.ResponseWriter, r *http.Request) {
 	if user.IsAdmin {
 		eventBasePath = "/admin/eventos"
 	}
-	page := pages.TodayPage{Name: user.Name, EventBasePath: eventBasePath, Events: make([]pages.TodayEvent, len(events)), Shortcuts: todayShortcuts(user), ShowShortcuts: true, ProfileIncomplete: !user.ProfileComplete}
+	page := pages.TodayPage{Name: user.Name, OwnTrainingResponses: len(user.Programmes) > 0, EventBasePath: eventBasePath, Events: make([]pages.TodayEvent, len(events)), Shortcuts: todayShortcuts(user), ShowShortcuts: true, ProfileIncomplete: !user.ProfileComplete}
+	if (user.IsAdmin || user.CanManageEvents) && featureflags.Available(user.FeatureModes, featureflags.StructuredTrainingPlanning, user.IsAdmin) {
+		page.Coach = h.coachToday(ctx, user, now)
+	}
 	page.Leaderboard = pages.TodayLeaderboard{Period: string(period), IsAthlete: len(user.Programmes) > 0, Visible: user.LeaderboardVisible}
+	page.LeaderboardOpen = r.URL.Query().Has("leaderboard_period")
 	for _, leader := range leaders {
 		row := pages.TodayLeaderboardRow{Position: leader.Position, UserID: leader.UserID.String(), Name: leader.Name, Distance: formatKilometres(leader.TotalMetres)}
 		if leader.UserID == user.ID && leader.Position > 10 {

@@ -64,7 +64,7 @@ func TestTrainingScheduleDayHasSeparateWorkspaceBucket(t *testing.T) {
 	p.Workspace.Days[0].Unscheduled = []StructuredWorkspaceAppointment{{Title: "Dia de descanso", EntryKind: "REST", Precision: "DAY", URL: "/session/day"}}
 	body := renderScheduleComponent(t, structuredWeekWorkspace(p))
 	start := strings.Index(body, `aria-label="Hora por definir"`)
-	end := strings.Index(body, `aria-label="Manhã"`)
+	end := strings.Index(body, `id="week-day-2026-11-10"`)
 	if start < 0 || end < start || !strings.Contains(body[start:end], "Dia de descanso") {
 		t.Fatal("DAY lost distinct unscheduled bucket")
 	}

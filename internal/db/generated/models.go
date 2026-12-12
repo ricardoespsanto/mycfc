@@ -65,6 +65,7 @@ const (
 	AnnouncementTargetTypeMODALITY  AnnouncementTargetType = "MODALITY"
 	AnnouncementTargetTypeEVENT     AnnouncementTargetType = "EVENT"
 	AnnouncementTargetTypeGUARDIAN  AnnouncementTargetType = "GUARDIAN"
+	AnnouncementTargetTypeSESSION   AnnouncementTargetType = "SESSION"
 )
 
 func (e *AnnouncementTargetType) Scan(src interface{}) error {
@@ -1487,6 +1488,21 @@ type AnnouncementDelivery struct {
 	UserID         uuid.UUID          `json:"user_id"`
 	DeliveredAt    pgtype.Timestamptz `json:"delivered_at"`
 	ReadAt         pgtype.Timestamptz `json:"read_at"`
+}
+
+type AnnouncementSessionContext struct {
+	AnnouncementID         uuid.UUID          `json:"announcement_id"`
+	SessionID              uuid.UUID          `json:"session_id"`
+	GroupID                uuid.UUID          `json:"group_id"`
+	SessionOn              pgtype.Date        `json:"session_on"`
+	ReviewedAudienceSha256 string             `json:"reviewed_audience_sha256"`
+	CreatedAt              pgtype.Timestamptz `json:"created_at"`
+}
+
+type AnnouncementSessionRecipient struct {
+	AnnouncementID uuid.UUID `json:"announcement_id"`
+	SubjectUserID  uuid.UUID `json:"subject_user_id"`
+	MembershipID   uuid.UUID `json:"membership_id"`
 }
 
 type AnnouncementTarget struct {
@@ -3592,6 +3608,36 @@ type TrainingSessionActivityMatch struct {
 	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
 }
 
+type TrainingSessionAttendance struct {
+	SessionID    uuid.UUID          `json:"session_id"`
+	MembershipID uuid.UUID          `json:"membership_id"`
+	State        string             `json:"state"`
+	Version      int64              `json:"version"`
+	UpdatedByID  uuid.UUID          `json:"updated_by_id"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+}
+
+type TrainingSessionAttendanceEvent struct {
+	ID           uuid.UUID          `json:"id"`
+	SessionID    uuid.UUID          `json:"session_id"`
+	MembershipID uuid.UUID          `json:"membership_id"`
+	GroupID      uuid.UUID          `json:"group_id"`
+	SessionOn    pgtype.Date        `json:"session_on"`
+	FromState    string             `json:"from_state"`
+	ToState      string             `json:"to_state"`
+	Version      int64              `json:"version"`
+	ActorUserID  uuid.UUID          `json:"actor_user_id"`
+	OccurredAt   pgtype.Timestamptz `json:"occurred_at"`
+}
+
+type TrainingSessionCoachNote struct {
+	SessionID   uuid.UUID          `json:"session_id"`
+	Note        string             `json:"note"`
+	Version     int64              `json:"version"`
+	UpdatedByID uuid.UUID          `json:"updated_by_id"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+}
+
 type TrainingSessionOutcome struct {
 	SessionID             uuid.UUID             `json:"session_id"`
 	UserID                uuid.UUID             `json:"user_id"`
@@ -3622,6 +3668,29 @@ type TrainingSessionSegment struct {
 	EquipmentNotes            string                  `json:"equipment_notes"`
 	CreatedAt                 pgtype.Timestamptz      `json:"created_at"`
 	UpdatedAt                 pgtype.Timestamptz      `json:"updated_at"`
+}
+
+type TrainingSessionSelfReport struct {
+	SessionID        uuid.UUID          `json:"session_id"`
+	AthleteUserID    uuid.UUID          `json:"athlete_user_id"`
+	MembershipID     uuid.UUID          `json:"membership_id"`
+	Intention        *string            `json:"intention"`
+	Actual           *string            `json:"actual"`
+	IntentionVersion int64              `json:"intention_version"`
+	ActualVersion    int64              `json:"actual_version"`
+	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+}
+
+type TrainingSessionSelfReportEvent struct {
+	ID            uuid.UUID          `json:"id"`
+	SessionID     uuid.UUID          `json:"session_id"`
+	AthleteUserID uuid.UUID          `json:"athlete_user_id"`
+	MembershipID  uuid.UUID          `json:"membership_id"`
+	Kind          string             `json:"kind"`
+	FromState     string             `json:"from_state"`
+	ToState       string             `json:"to_state"`
+	Version       int64              `json:"version"`
+	OccurredAt    pgtype.Timestamptz `json:"occurred_at"`
 }
 
 type TrainingVariation struct {

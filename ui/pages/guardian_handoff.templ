@@ -45,11 +45,6 @@ templ guardianAgeHandoffContent(page GuardianAgeHandoffPage) {
 			<dt>Email pessoal proposto</dt><dd>{ page.ProposedEmail }</dd>
 		}
 		</dl>
-		<ol>
-			<li><strong>Propor e confirmar um email pessoal único.</strong></li>
-			<li><strong>Uma pessoa administradora sem envolvimento confirma a identidade presencialmente nos registos do clube.</strong></li>
-			<li><strong>Na data indicada, esta mesma conta passa a adulta.</strong> Se faltar algum passo, o acesso fica bloqueado até recuperação presencial.</li>
-		</ol>
 	</section>
 	if page.Status != "COMPLETED" {
 		<section class="module" aria-labelledby="handoff-email-title">
@@ -63,6 +58,18 @@ templ guardianAgeHandoffContent(page GuardianAgeHandoffPage) {
 			</form>
 		</section>
 	}
+	<section class="module" aria-labelledby="handoff-steps-title">
+		<h2 id="handoff-steps-title">Etapas e acesso</h2>
+		if page.Status == "COMPLETED" {
+			<p>A transição está concluída nesta mesma conta; o histórico permitido mantém-se.</p>
+		} else {
+			<ol>
+				<li>Propor e confirmar um email pessoal único.</li>
+				<li>Uma pessoa administradora sem envolvimento confirma a identidade presencialmente nos registos do clube.</li>
+				<li>Na data indicada, esta mesma conta passa a adulta. Se faltar algum passo, o acesso fica bloqueado até recuperação presencial.</li>
+			</ol>
+		}
+	</section>
 	if len(page.Notices) > 0 {
 		<section class="module" aria-labelledby="handoff-notices-title"><h2 id="handoff-notices-title">Avisos</h2><ul>
 			for _, notice := range page.Notices {

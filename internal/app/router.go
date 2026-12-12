@@ -177,9 +177,12 @@ func newRouter(pool handlers.DBPinger, sessions *scs.SessionManager, landing han
 	mux.Handle("POST /treinos/sessoes/feedback", auth.RequireAuthenticated(http.HandlerFunc(training.UpdateFeedback)))
 	mux.Handle("POST /treinos/sessoes/distancia", auth.RequireAuthenticated(http.HandlerFunc(training.UpdateFeedback)))
 	mux.Handle("GET /treinos/estruturados", auth.RequireFeature(featureflags.StructuredTrainingPlanning, http.HandlerFunc(structuredTraining.Index)))
+	mux.Handle("GET /treinos/presencas", auth.RequireFeature(featureflags.StructuredTrainingPlanning, auth.RequireAuthenticated(http.HandlerFunc(structuredTraining.SelfReportsPage))))
+	mux.Handle("POST /treinos/presencas/{id}", auth.RequireFeature(featureflags.StructuredTrainingPlanning, auth.RequireAuthenticated(http.HandlerFunc(structuredTraining.SaveSelfReport))))
 	mux.Handle("GET /treinos/prescricoes/sessoes/{id}", auth.RequireFeature(featureflags.StructuredTrainingPlanning, http.HandlerFunc(structuredTraining.PrescriptionForSession)))
 	mux.Handle("GET /treinos/prescricoes/{id}", auth.RequireFeature(featureflags.StructuredTrainingPlanning, http.HandlerFunc(structuredTraining.PrescriptionDetail)))
 	mux.Handle("GET /admin/treinos/estruturados", auth.RequireFeature(featureflags.StructuredTrainingPlanning, auth.RequireEventStaff(http.HandlerFunc(structuredTraining.Index))))
+	mux.Handle("GET /admin/treinos/estruturados/presencas", auth.RequireFeature(featureflags.StructuredTrainingPlanning, auth.RequireEventStaff(http.HandlerFunc(structuredTraining.CoachAttendancePeriod))))
 	trainingGroups := handlers.TrainingGroups{Setup: structuredTraining.Setup, Store: structuredTraining.Groups, System: system, PageMeta: structuredTraining.PageMeta, Sessions: sessions}
 	for _, route := range []struct {
 		pattern string
@@ -248,6 +251,13 @@ func newRouter(pool handlers.DBPinger, sessions *scs.SessionManager, landing han
 		mux.Handle("POST "+base+"/prever", protect(task.Preview))
 		mux.Handle("POST "+base+"/confirmar", protect(task.Confirm))
 	}
+	mux.Handle("GET /admin/treinos/estruturados/sessoes/{id}", auth.RequireFeature(featureflags.StructuredTrainingPlanning, auth.RequireEventStaff(http.HandlerFunc(structuredTraining.CoachSession))))
+	mux.Handle("GET /admin/treinos/estruturados/sessoes/{id}/presencas", auth.RequireFeature(featureflags.StructuredTrainingPlanning, auth.RequireEventStaff(http.HandlerFunc(structuredTraining.CoachSession))))
+	mux.Handle("GET /admin/treinos/estruturados/sessoes/{id}/aviso", auth.RequireFeature(featureflags.StructuredTrainingPlanning, auth.RequireEventStaff(http.HandlerFunc(structuredTraining.CoachAnnouncementCompose))))
+	mux.Handle("POST /admin/treinos/estruturados/sessoes/{id}/aviso/rever", auth.RequireFeature(featureflags.StructuredTrainingPlanning, auth.RequireEventStaff(http.HandlerFunc(structuredTraining.CoachAnnouncementReview))))
+	mux.Handle("POST /admin/treinos/estruturados/sessoes/{id}/aviso/enviar", auth.RequireFeature(featureflags.StructuredTrainingPlanning, auth.RequireEventStaff(http.HandlerFunc(structuredTraining.CoachAnnouncementSend))))
+	mux.Handle("POST /admin/treinos/estruturados/sessoes/{id}/nota", auth.RequireFeature(featureflags.StructuredTrainingPlanning, auth.RequireEventStaff(http.HandlerFunc(structuredTraining.SaveCoachNote))))
+	mux.Handle("POST /admin/treinos/estruturados/sessoes/{id}/presencas", auth.RequireFeature(featureflags.StructuredTrainingPlanning, auth.RequireEventStaff(http.HandlerFunc(structuredTraining.SaveCoachAttendance))))
 	mux.Handle("POST /admin/treinos/estruturados/sessoes", auth.RequireFeature(featureflags.StructuredTrainingPlanning, auth.RequireEventStaff(http.HandlerFunc(structuredTraining.CreateSession))))
 	mux.Handle("POST /admin/treinos/estruturados/sessoes/{id}/segmentos", auth.RequireFeature(featureflags.StructuredTrainingPlanning, auth.RequireEventStaff(http.HandlerFunc(structuredTraining.CreateSegment))))
 	mux.Handle("GET /admin/treinos/estruturados/sessoes/{session_id}/segmentos/{segment_id}/agua", auth.RequireFeature(featureflags.StructuredTrainingPlanning, auth.RequireEventStaff(http.HandlerFunc(structuredTraining.WaterBlockTask))))

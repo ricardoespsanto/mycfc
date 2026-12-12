@@ -143,7 +143,7 @@ func FreshInitializationMatchesWithInspector(ctx context.Context, receiptConn in
 	// Before the reviewed forward migration, the original protected receipt
 	// still has its genesis ledger. After migration, the immutable receipt
 	// remains genesis-owned while the actual ledger advances to this binary.
-	if ledgerDigest != EmbeddedMigrationDigest() && !(genesis && (ledgerDigest == releasecontract.FreshGenesisDigest || ledgerDigest == releasecontract.NormalParentDigest || ledgerDigest == releasecontract.NormalRecipientParentDigest)) {
+	if ledgerDigest != EmbeddedMigrationDigest() && !(genesis && (ledgerDigest == releasecontract.FreshGenesisDigest || ledgerDigest == releasecontract.NormalParentDigest || ledgerDigest == releasecontract.NormalRecipientParentDigest || ledgerDigest == releasecontract.NormalPreAttendanceDigest || ledgerDigest == releasecontract.NormalPreCoachNotesDigest || ledgerDigest == releasecontract.NormalPreSessionAudienceDigest || ledgerDigest == releasecontract.NormalPreSelfReportDigest)) {
 		return false, errors.New("fresh initialization ledger mismatch")
 	}
 	if err := VerifyDatedParticipationContract(ctx, tx); err != nil {

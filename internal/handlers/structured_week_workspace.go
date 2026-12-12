@@ -3,6 +3,7 @@ package handlers
 import (
 	"net/url"
 	"sort"
+	"strconv"
 	"time"
 
 	"github.com/cfcoimbra/mycfc/ui/pages"
@@ -65,6 +66,39 @@ func workspaceDateRange(start, end time.Time) string {
 		return start.Format("2") + "–" + end.Format("2") + " de " + workspaceMonths[start.Month()] + " de " + start.Format("2006")
 	}
 	return start.Format("02/01/2006") + "–" + end.Format("02/01/2006")
+}
+
+func structuredWorkspaceAdjacentWeekURL(group string, choice pages.StructuredWorkspaceWeekChoice, selected, currentStart time.Time) string {
+	otherStart, err := time.Parse("2006-01-02", choice.StartsOn)
+	if err != nil {
+		return choice.URL
+	}
+	offset := int(selected.Sub(currentStart).Hours() / 24)
+	return structuredPlannerURL(group, choice.ID, "", otherStart.AddDate(0, 0, offset).Format("2006-01-02"))
+}
+
+// structuredWorkspaceWeekday is only a navigation hint from the native week
+// selector. A scoped week must exist; invalid hints never become stored times.
+func structuredWorkspaceWeekday(audiences []pages.StructuredTrainingAudience, groupID, weekID, raw string) string {
+	index, err := strconv.Atoi(raw)
+	if err != nil || index < 0 || index > 6 {
+		return ""
+	}
+	for _, group := range audiences {
+		if group.GroupID != groupID {
+			continue
+		}
+		for _, week := range group.Weeks {
+			if week.ID != weekID {
+				continue
+			}
+			start, err := time.Parse("2006-01-02", week.StartsOn)
+			if err == nil && start.Weekday() == time.Monday {
+				return start.AddDate(0, 0, index).Format("2006-01-02")
+			}
+		}
+	}
+	return ""
 }
 
 // The complete week is chosen before the detail-engine session filter. All
@@ -143,13 +177,14 @@ func buildStructuredWeekWorkspace(audiences []pages.StructuredTrainingAudience, 
 	out.CreateWeekURL = structuredWorkspaceTask(base, "week", "criar-semana-treino")
 	out.PublicationURL = structuredWorkspaceAnchor(base, "training-publication")
 	out.AdvancedURL = structuredWorkspaceAnchor(base, "training-cycles")
+	dayTime, _ := time.Parse("2006-01-02", day)
 	for i, c := range out.Weeks {
 		if c.ID == weekID {
 			if i > 0 {
-				out.PreviousURL = out.Weeks[i-1].URL
+				out.PreviousURL = structuredWorkspaceAdjacentWeekURL(groupID, out.Weeks[i-1], dayTime, start)
 			}
 			if i+1 < len(out.Weeks) {
-				out.NextURL = out.Weeks[i+1].URL
+				out.NextURL = structuredWorkspaceAdjacentWeekURL(groupID, out.Weeks[i+1], dayTime, start)
 			}
 			break
 		}
@@ -163,7 +198,7 @@ func buildStructuredWeekWorkspace(audiences []pages.StructuredTrainingAudience, 
 			if session.StartsOn != date {
 				continue
 			}
-			appointment := pages.StructuredWorkspaceAppointment{Label: session.Schedule.Label, Precision: session.Schedule.Precision, Band: session.Schedule.Band, TimeUnknown: session.Schedule.Known && session.Schedule.StartsAt == "", EndUnknown: session.Schedule.Known && session.Schedule.EndsAt == "", ID: session.ID, Title: session.Title, StartsOn: session.StartsOn, EndsOn: session.EndsOn, StartsAt: session.StartsAt, EndsAt: session.EndsAt, EntryKind: session.EntryKind, Status: session.Status, URL: structuredPlannerURL(groupID, weekID, session.ID, date), Modalities: session.Modalities, Selected: session.ID == sessionID}
+			appointment := pages.StructuredWorkspaceAppointment{Label: session.Schedule.Label, Precision: session.Schedule.Precision, Band: session.Schedule.Band, TimeUnknown: session.Schedule.Known && session.Schedule.StartsAt == "", EndUnknown: session.Schedule.Known && session.Schedule.EndsAt == "", ID: session.ID, Title: session.Title, StartsOn: session.StartsOn, EndsOn: session.EndsOn, StartsAt: session.StartsAt, EndsAt: session.EndsAt, EntryKind: session.EntryKind, Status: session.Status, Done: coachSessionDoneView(session, now), URL: coachSessionURL(session.ID, structuredPlannerURL(groupID, weekID, session.ID, date)), Modalities: session.Modalities, Selected: session.ID == sessionID}
 			switch {
 			case session.Schedule.Known && session.Schedule.Precision == "DAY":
 				record.Unscheduled = append(record.Unscheduled, appointment)

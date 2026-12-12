@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"time"
 	"fmt"
 	"net/url"
  "strconv"
@@ -80,6 +81,7 @@ type StructuredTrainingSegment struct {
 }
 type StructuredTrainingSession struct {
 	Schedule TrainingScheduleView `json:"-"`
+	StartInstant, EndInstant time.Time `json:"-"`
 	WriteUnsupported bool `json:"-"`
 	UnsupportedMessage string `json:"-"`
 	StartsOn, EndsOn, StartsAt, EndsAt, Status string `json:"-"`
@@ -157,6 +159,7 @@ type StructuredTrainingPage struct {
 	Meta                                                        components.PageMeta
 	CSRFField                                                   templ.Component
 	Management                                                  bool
+	SelfReportLink                                              bool
 	CanManageWaterProfiles                                      bool
 	Success, Error, OpenForm                                    string
 	SeasonSetupURL, SeasonSetupMessage string
@@ -204,9 +207,13 @@ templ structuredTrainingContent(page StructuredTrainingPage) {
 	}
 	@components.StatusMessage(page.Success, "success")
 	@components.StatusMessage(page.Error, "error")
+	if !page.Management && page.SelfReportLink {
+		<p><a class="action action--primary" href="/treinos/presencas">Responder aos meus treinos (opcional)</a></p>
+	}
 	if !page.Management && len(page.Subjects) > 0 {
 		<nav class="subject-switcher" aria-label="Pessoa no planeamento">
-			<p><strong>Planeamento de</strong></p>
+			<p><strong>Planeamento de:</strong> { structuredCurrentSubjectLabel(page) }</p>
+			<details class="training-action-menu"><summary>Ver pessoas do planeamento</summary><div class="training-actions">
 			if page.AllSubjectsSelected {
 				<a class="action action--quiet" href="/treinos/estruturados" aria-current="page">Todas as pessoas</a>
 			} else {
@@ -219,6 +226,7 @@ templ structuredTrainingContent(page StructuredTrainingPage) {
 					<a class="action action--quiet" href={ templ.SafeURL("/treinos/estruturados?subject_user_id=" + subject.ID) }>{ structuredSubjectLabel(subject) }</a>
 				}
 			}
+			</div></details>
 		</nav>
 	}
 	<div class="training-workspace">
@@ -323,6 +331,9 @@ templ structuredTrainingPlan(page StructuredTrainingPage) {
 											<div class="training-card__header">
 												<div>
 													@structuredWorkoutInstructionHeader(session, false)
+													if page.Management {
+														<a class="action action--quiet" href={ templ.SafeURL("/admin/treinos/estruturados/sessoes/" + session.ID) }>Abrir detalhe da sessão</a>
+													}
 												</div>
 												<button class="action action--quiet training-card__toggle" type="button" aria-expanded="true" aria-controls={ "session-content-" + session.ID } data-training-toggle><span data-training-toggle-label>Ocultar</span></button>
 											</div>
@@ -634,8 +645,20 @@ templ structuredPlannerContext(page StructuredTrainingPage) {
 				<p class="eyebrow">Contexto de edição</p>
 				<h2 id="structured-planner-title">Plano selecionado</h2>
 				<p>Escolha o grupo, a semana e a sessão antes de editar. Esta seleção fica no endereço para poder retomar o trabalho.</p>
+				if page.SelectedGroupID != "" {
+					for _, audience := range structuredPlannerAudiences(page) {
+						if audience.GroupID == page.SelectedGroupID {
+							<p class="record-meta">{ audience.GroupName } · { audience.Scope } · { fmt.Sprintf("%d atletas", audience.MemberCount) }</p>
+							<p><a class="action action--quiet" href={ templ.SafeURL("/admin/treinos/estruturados/grupos/" + audience.GroupID) }>Consultar atletas do grupo</a></p>
+						}
+					}
+				}
 			</div>
 		</div>
+		if len(structuredPlannerAudiences(page)) == 0 && page.Error == "" {
+			@components.EmptyState("Ainda sem grupos para selecionar", "Consulte os grupos de treino para preparar uma participação e adicionar atletas.")
+			<p><a class="action action--secondary" href="/admin/treinos/estruturados/grupos">Consultar grupos de treino</a></p>
+		}
 		<form class="structured-planner__selector" method="get" action="/admin/treinos/estruturados">
 			<div>
 				@components.FieldLabel("planner-group", "Grupo", true)
@@ -767,6 +790,11 @@ templ structuredPublicationManagement(page StructuredTrainingPage) {
 }
 
 func structuredSubjectLabel(subject StructuredTrainingSubjectChoice) string { if subject.Self { return subject.Name + " (eu)" }; return subject.Name }
+func structuredCurrentSubjectLabel(page StructuredTrainingPage) string {
+ if page.AllSubjectsSelected { return "Todas as pessoas" }
+ for _, subject := range page.Subjects { if subject.Selected { return structuredSubjectLabel(subject) } }
+ return "Todas as pessoas"
+}
 func structuredPlannerReturnURL(page StructuredTrainingPage) string { if page.PlannerReturnURL != "" { return page.PlannerReturnURL }; return "/admin/treinos/estruturados#training-plan" }
 
 templ structuredCycleManagement(page StructuredTrainingPage) {

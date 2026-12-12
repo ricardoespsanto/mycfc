@@ -199,7 +199,7 @@ func equipmentEditContent(page EquipmentEditPage) templ.Component {
 			templ_7745c5c3_Var6 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = components.PageHeader("Frota", "Editar equipamento", page.Form.AssetTag+" · "+page.Form.Name, []components.PageAction{{Label: "Voltar à frota", Href: page.ReturnURL, Variant: "secondary"}}).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.PageHeader("Frota · Equipamentos", page.Form.AssetTag+" · "+page.Form.Name, "Editar equipamento e consultar o histórico deste item.", []components.PageAction{{Label: "Voltar à frota", Href: page.ReturnURL, Variant: "secondary"}}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

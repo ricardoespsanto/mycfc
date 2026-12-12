@@ -1,0 +1,59 @@
+package pages
+
+import (
+ "fmt"
+ "github.com/cfcoimbra/mycfc/ui/components"
+)
+
+type CoachAnnouncementPage struct {
+ Meta components.PageMeta
+ SessionID,SessionTitle,GroupName,SessionOn string
+ Title,Body,Error,ReviewID,ReturnURL string
+ Recipients []string
+ CSRFField templ.Component
+}
+templ CoachAnnouncement(p CoachAnnouncementPage){
+ @components.Base(p.Meta,coachAnnouncementContent(p))
+}
+templ coachAnnouncementContent(p CoachAnnouncementPage){
+ <div class="task-route-page coach-surface">
+  @components.TaskRoute(components.TaskSurfaceConfig{Variant:"sheet",Enhanced:true,ID:"coach-announcement-task",TitleID:"coach-announcement-title",Eyebrow:"Aviso · " + p.GroupName,Title:"Aviso da sessão",Description:p.SessionTitle,ReturnURL:p.ReturnURL}){
+   <div class="task-form coach-session">
+    <h2>Preparar mensagem</h2>
+    <p class="record-meta">{ p.GroupName } · { p.SessionTitle } · { p.SessionOn }</p>
+    <p>Este aviso será enviado apenas na aplicação aos atletas elegíveis deste grupo nesta data. Não é um lembrete automático nem uma publicação de prescrição.</p>
+    if p.Error!="" {
+     <p class="status-message status-message--warning" role="alert">{ p.Error }</p>
+    }
+    if p.ReviewID=="" {
+     <form class="task-form" method="post" action={ templ.SafeURL("/admin/treinos/estruturados/sessoes/"+p.SessionID+"/aviso/rever") }>
+      @p.CSRFField
+      <label for="session-announcement-title">Título do aviso</label>
+      <input id="session-announcement-title" name="title" maxlength="180" required value={ p.Title }/>
+      <label for="session-announcement-body">Mensagem</label>
+      <textarea id="session-announcement-body" name="body" rows="6" maxlength="4000" required>{ p.Body }</textarea>
+      <button class="action action--primary" type="submit" disabled?={ len(p.Recipients)==0 }>Rever audiência</button>
+     </form>
+    } else {
+     <section class="coach-panel" aria-labelledby="session-announcement-review-title">
+      <h3 id="session-announcement-review-title">Rever antes de enviar</h3>
+      <p><strong>{ p.Title }</strong></p><p class="preserve-lines">{ p.Body }</p>
+      <p class="record-meta">{ fmt.Sprintf("%d",len(p.Recipients)) } atletas elegíveis neste grupo nesta data:</p>
+      <ul>
+       for _,name:=range p.Recipients {
+        <li>{ name }</li>
+       }
+      </ul>
+      <form method="post" action={ templ.SafeURL("/admin/treinos/estruturados/sessoes/"+p.SessionID+"/aviso/enviar") }>
+       @p.CSRFField
+       <input type="hidden" name="review_id" value={ p.ReviewID }/>
+       <button class="action action--primary" type="submit">Enviar aviso na aplicação</button>
+      </form>
+      <a href={ templ.SafeURL("/admin/treinos/estruturados/sessoes/"+p.SessionID+"/aviso") }>Voltar e alterar mensagem</a>
+     </section>
+    }
+    <a class="action action--quiet" href={ templ.SafeURL(p.ReturnURL) }>Voltar à sessão sem enviar</a>
+   </div>
+  }
+ </div>
+}

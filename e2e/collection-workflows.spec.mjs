@@ -20,14 +20,15 @@ test('Members keeps real search, comparison semantics and page-row return contex
   await expect(page.getByRole('link', { name: 'Limpar pesquisa' })).toHaveAttribute('href', '/admin/membros');
   const region = page.getByRole('region', { name: 'Lista de membros' });
   await expect(region).toHaveAttribute('aria-describedby', 'members-comparison-help');
-  await expect(region.locator('thead th[scope="col"]')).toHaveCount(5);
+  await expect(region.locator('thead th[scope="col"]')).toHaveCount(4);
   await page.getByRole('link', { name: 'Limpar pesquisa' }).click();
   await expect(page).toHaveURL(/\/admin\/membros$/);
 
   await page.goto('/admin/membros?page=2', { waitUntil: 'domcontentloaded' });
   const row = page.locator('tbody tr[id^="member-"]').first();
   const rowID = await row.getAttribute('id');
-  const open = row.getByRole('link', { name: 'Abrir' });
+  const open = row.locator('th[scope="row"] a');
+  await expect(row.getByRole('link')).toHaveCount(1);
   const detailHref = await open.getAttribute('href');
   expect(decodeURIComponent(detailHref)).toContain(`/admin/membros?page=2#${rowID}`);
   await open.click();

@@ -164,8 +164,8 @@ func TestFocusedWorkoutNativeCommandsAndIdentityUseTrustedTopology(t *testing.T)
 	if strings.Contains(body, "forged-") {
 		t.Fatal("identity/topology taken from raw values")
 	}
-	if strings.Contains(body, "task-surface--sheet") || !strings.Contains(body, `class="task-route-page"`) {
-		t.Fatal("long route must use natural-height task surface and standard readable width")
+	if !strings.Contains(body, "task-surface--enhanced-route") || !strings.Contains(body, `class="task-route-page"`) || !strings.Contains(body, `data-task-open-on-load`) || !strings.Contains(body, `data-task-route-return=`) || !strings.Contains(body, `<dialog`) || !strings.Contains(body, `data-task-close`) {
+		t.Fatal("focused route must retain a native open dialog, return link, and bounded sheet enhancement")
 	}
 	if strings.Index(body, `aria-label="Outras opções do treino"`) > strings.Index(body, `class="task-surface__actions"`) {
 		t.Fatal("recovery after negative-margin final actions would overlap")
@@ -173,8 +173,8 @@ func TestFocusedWorkoutNativeCommandsAndIdentityUseTrustedTopology(t *testing.T)
 	if !strings.Contains(body, `<div class="task-form">`) {
 		t.Fatal("task action margins require the standard padded task-form wrapper")
 	}
-	if strings.Contains(body, "data-task-form") || strings.Contains(body, "data-local-mutation") || strings.Contains(body, "hx-post") {
-		t.Fatal("native named commands intercepted by disabling script")
+	if !strings.Contains(body, "data-task-form") || strings.Contains(body, "data-local-mutation") || strings.Contains(body, "hx-post") {
+		t.Fatal("native named commands must remain ordinary form posts while dirty state is observed")
 	}
 	commands := map[string]bool{}
 	for _, button := range workoutTags(body, "button") {
@@ -575,7 +575,7 @@ func TestFocusedWaterCreateCapabilityAndNativeCommands(t *testing.T) {
 			t.Fatal(command)
 		}
 	}
-	if strings.Contains(body, "data-task-form") || !strings.Contains(body, "guardado como rascunho") || !strings.Contains(body, `href="/advanced"`) {
+	if !strings.Contains(body, "data-task-form") || !strings.Contains(body, "guardado como rascunho") || !strings.Contains(body, `href="/advanced"`) {
 		t.Fatal("native draft/recovery semantics missing")
 	}
 }

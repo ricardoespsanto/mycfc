@@ -371,6 +371,7 @@ func (h Profile) page(r *http.Request, actor CurrentUser, base string, record db
 		meta.Breadcrumbs = []components.NavigationItem{{Label: "Menores a cargo", Path: "/dashboard/guardian"}}
 	default:
 		meta.AreaLabel = "Conta"
+		meta.Breadcrumbs = []components.NavigationItem{{Label: "Hoje", Path: "/today"}}
 	}
 	if record.ID != actor.ID {
 		meta.SubjectContext = record.Name

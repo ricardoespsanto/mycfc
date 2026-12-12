@@ -246,6 +246,34 @@ func TestNavigationKeepsCumulativeCapabilitiesVisible(t *testing.T) {
 	}
 }
 
+func TestQuietMemberNavigationKeepsAllRolesInNativeDisclosures(t *testing.T) {
+	groups := []NavigationGroup{
+		{Items: []NavigationItem{{Label: "Hoje", Path: "/today"}}},
+		{Label: "Atividade", Items: []NavigationItem{{Label: "Treinos", Path: "/treinos"}}},
+		{Label: "Família", Items: []NavigationItem{{Label: "Menores", Path: "/dashboard/guardian"}}},
+		{Label: "Coordenação", Items: []NavigationItem{{Label: "Planear", Path: "/admin/treinos"}}},
+		{Label: "Administração", Items: []NavigationItem{{Label: "Membros", Path: "/admin/membros"}}},
+	}
+	for _, path := range []string{"/today", "/perfil"} {
+		var output strings.Builder
+		if err := Navigation(path, groups).Render(context.Background(), &output); err != nil {
+			t.Fatal(err)
+		}
+		body := output.String()
+		for _, route := range []string{"/today", "/treinos", "/dashboard/guardian", "/admin/treinos", "/admin/membros"} {
+			if !strings.Contains(body, `href="`+route+`"`) {
+				t.Fatalf("%s lost cumulative destination %s", path, route)
+			}
+		}
+		if strings.Count(body, `<details class="site-nav__section site-nav__disclosure"`) != 3 || !strings.Contains(body, "<summary>Família</summary>") || !strings.Contains(body, "<summary>Administração</summary>") {
+			t.Fatalf("%s lost native responsibility disclosures: %s", path, body)
+		}
+		if strings.Contains(body, `<details class="site-nav__section site-nav__disclosure" open`) {
+			t.Fatal("unselected responsibilities should be quiet on member entry")
+		}
+	}
+}
+
 func TestNavigationMarksOwningDestinationForNestedRoute(t *testing.T) {
 	var output strings.Builder
 	if err := Navigation("/events/event-123", []NavigationGroup{{Items: []NavigationItem{{Label: "Eventos", Path: "/events"}}}}).Render(context.Background(), &output); err != nil {

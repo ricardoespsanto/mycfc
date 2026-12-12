@@ -184,6 +184,14 @@ templ trainingPublicationReviewContent(page TrainingPublicationReviewPage) {
 							}
 						</section>
 						@trainingPublicationInstructionReview(page)
+						<section aria-labelledby="publication-consequence-title">
+							<h2 id="publication-consequence-title">Antes de confirmar</h2>
+							if page.NoChanges {
+								<p>Esta confirmação não cria outra publicação nem guarda o resumo como uma nova revisão.</p>
+							} else {
+								<p>A confirmação publica uma revisão privada para os destinatários apresentados acima. Cada atleta recebe apenas as suas instruções; o histórico publicado mantém-se.</p>
+							}
+						</section>
 						<form class="form-layout" method="post" action={ templ.SafeURL(page.ActionURL) } data-task-form>
 							@page.CSRFField
 							<input type="hidden" name="publication_intent" value="confirm"/>

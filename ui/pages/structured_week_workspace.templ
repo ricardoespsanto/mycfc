@@ -2,9 +2,11 @@ package pages
 
 import (
 	"fmt"
+	"net/url"
 	"github.com/cfcoimbra/mycfc/ui/components"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type StructuredWorkspaceWeekChoice struct {
@@ -17,6 +19,7 @@ type StructuredWorkspaceAppointment struct {
 	ID, Title, StartsOn, EndsOn, StartsAt, EndsAt, EntryKind, Status, URL, EditURL, CancelURL, CopyURL, RoutineURL, AdaptURL string
 	Modalities                                                            []string
 	Selected                                                              bool
+	Done                                                                  bool
 }
 type StructuredWorkspaceDay struct {
 	Date, Label, ShortLabel, URL, AddSessionURL, WaterCreateURL, CopyURL, RoutineURL string
@@ -48,9 +51,12 @@ templ structuredWeekWorkspace(page StructuredTrainingPage) {
 			>Grupos de treino</a><a
 	href={ templ.SafeURL(page.Workspace.GroupURL) }
 >Atletas e dados do grupo</a>
+			if page.Workspace.HasWeek {
+				<a href={ templ.SafeURL(structuredAttendancePeriodURL(page.Workspace.GroupID, page.Workspace.StartsOn)) }>Presenças · mês</a>
+			}
 		</nav>
 		@components.PageHeader("Coordenação · Planeamento semanal", page.Workspace.GroupName, page.Workspace.Scope, structuredWorkspaceActions(page.Workspace))
-		@components.StatusSummary("Contexto da semana", structuredWorkspaceMetadata(page.Workspace))
+		<details class="week-workspace__more"><summary>Contexto da semana</summary>@components.StatusSummary("Contexto da semana", structuredWorkspaceMetadata(page.Workspace))</details>
 		if page.Workspace.MemberCount == 0 {
 			<p class="status-message status-message--info">Sem destinatários. Pode preparar o rascunho e adicionar atletas ao grupo antes de rever a publicação.</p>
 		}
@@ -73,14 +79,16 @@ templ structuredWeekWorkspace(page StructuredTrainingPage) {
 				</nav>
 				<form class="week-workspace__selector" method="get" action="/admin/treinos/estruturados">
 					<input type="hidden" name="group_id" value={ page.Workspace.GroupID }/>
-     if page.SelectedDay != "" {
-      <input type="hidden" name="day" value={ page.SelectedDay }/>
+     for i, day := range page.Workspace.Days {
+      if day.Selected {
+       <input type="hidden" name="weekday" value={ strconv.Itoa(i) }/>
+      }
      }
 					<div class="field-group">
 						@components.FieldLabel("workspace-week", "Semana", true)
 						<select id="workspace-week" name="week_id" required>
 							for _, week := range page.Workspace.Weeks {
-								<option value={ week.ID } selected?={ week.Selected }>{ week.Title } · { week.StartsOn } a { week.EndsOn }</option>
+								<option value={ week.ID } selected?={ week.Selected }>{ week.Title } · { structuredShortDate(week.StartsOn) }–{ structuredShortDate(week.EndsOn) }</option>
 							}
 						</select>
 					</div>
@@ -93,14 +101,14 @@ templ structuredWeekWorkspace(page StructuredTrainingPage) {
 					if day.Selected {
 						<a
 							class="action action--secondary"
-							href={ templ.SafeURL(day.URL) }
+							href={ templ.SafeURL(day.URL + "#week-day-" + day.Date) }
 							aria-current="date"
-						><span>{ day.ShortLabel }</span><span>{ day.Date }</span></a>
+						aria-label={ day.Label }>{ day.ShortLabel }</a>
 					} else {
 						<a
 							class="action action--quiet"
-							href={ templ.SafeURL(day.URL) }
-						><span>{ day.ShortLabel }</span><span>{ day.Date }</span></a>
+							href={ templ.SafeURL(day.URL + "#week-day-" + day.Date) }
+						aria-label={ day.Label }>{ day.ShortLabel }</a>
 					}
 				}
 			</nav>
@@ -112,47 +120,64 @@ templ structuredWeekWorkspace(page StructuredTrainingPage) {
 						data-selected={ strconv.FormatBool(day.Selected) }
 						aria-labelledby={ "week-day-title-" + day.Date }
 					>
-						<header><h3 id={ "week-day-title-" + day.Date }>{ day.Label }</h3><p>{ day.Date }</p></header>
+						<header><h3 id={ "week-day-title-" + day.Date }>{ structuredDayHeading(day.Date) }</h3></header>
 						if len(day.Unscheduled) > 0 {
-@structuredWorkspaceBand("Hora por definir", day.Unscheduled)
+@structuredWorkspaceBand("Hora por definir", day.Unscheduled, day.AddSessionURL, day.Label)
 }
-						@structuredWorkspaceBand("Manhã", day.Morning)
-						@structuredWorkspaceBand("Tarde", day.Afternoon)
-						<a
-							class="action action--quiet week-day__add"
-							href={ templ.SafeURL(day.AddSessionURL) }
-							aria-label={ "Adicionar sessão · " + day.Label + ", " + day.Date }
-						>Adicionar sessão</a>
-						if day.WaterCreateURL != "" {
-							<a class="action action--quiet week-day__add" href={ templ.SafeURL(day.WaterCreateURL) } aria-label={ "Treino de água · " + day.Label + ", " + day.Date }>Treino de água</a>
+						if len(day.Morning) > 0 {
+							@structuredWorkspaceBand("Manhã", day.Morning, day.AddSessionURL, day.Label)
 						}
-						if day.CopyURL != "" {
-							<a class="action action--quiet week-day__add" href={ templ.SafeURL(day.CopyURL) } aria-label={ "Copiar dia · " + day.Label + ", " + day.Date }>Copiar dia</a>
+						if len(day.Afternoon) > 0 {
+							@structuredWorkspaceBand("Tarde", day.Afternoon, day.AddSessionURL, day.Label)
 						}
-						if day.RoutineURL != "" {
-							<a class="action action--quiet week-day__add" href={ templ.SafeURL(day.RoutineURL) } aria-label={ "Usar rotina · " + day.Label + ", " + day.Date }>Usar rotina</a>
+						if len(day.Morning)+len(day.Afternoon)+len(day.Unscheduled) == 0 {
+							<p class="week-day__empty">Sem treinos</p>
 						}
+						<details class="week-day__more"><summary>Opções do dia</summary><nav aria-label={ "Opções · " + day.Label }>
+						 <a href={ templ.SafeURL(day.AddSessionURL) }>Novo treino neste dia</a>
+						 if day.WaterCreateURL != "" {
+						  <a href={ templ.SafeURL(day.WaterCreateURL) }>Treino de água</a>
+						 }
+						 if day.CopyURL != "" {
+						  <a href={ templ.SafeURL(day.CopyURL) }>Copiar dia</a>
+						 }
+						 if day.RoutineURL != "" {
+						  <a href={ templ.SafeURL(day.RoutineURL) }>Usar rotina</a>
+						 }
+						</nav></details>
 					</section>
 				}
 			</div>
-			@structuredWorkspaceSummary(page.Workspace.Summary)
+			<details class="week-workspace__more"><summary>Resumo técnico da semana</summary>@structuredWorkspaceSummary(page.Workspace.Summary)</details>
 		} else if page.Error == "" {
 			@components.EmptyState("Ainda sem semanas neste grupo", "Crie a primeira semana com uma data explícita. Os horários das sessões são introduzidos depois.")
 		}
-		<nav class="cluster" aria-label="Outras tarefas da semana">
-			<a
-				class="action action--quiet"
-				href={ templ.SafeURL(page.Workspace.AdvancedURL) }
-			>Mais opções de planeamento</a>
-		</nav>
+		<details class="week-workspace__more"><summary>Outras tarefas de planeamento</summary><nav class="cluster" aria-label="Outras tarefas da semana">
+		 if page.Workspace.WaterCreateURL != "" {
+		  <a href={ templ.SafeURL(page.Workspace.WaterCreateURL) }>Treino de água nesta semana</a>
+		 }
+		 if page.Workspace.CopyURL != "" {
+		  <a href={ templ.SafeURL(page.Workspace.CopyURL) }>Copiar semana</a>
+		 }
+		 if page.Workspace.RoutineURL != "" {
+		  <a href={ templ.SafeURL(page.Workspace.RoutineURL) }>Usar rotina</a>
+		 }
+		 if page.Workspace.AdaptURL != "" {
+		  <a href={ templ.SafeURL(page.Workspace.AdaptURL) }>Adaptar para…</a>
+		 }
+		 <a href={ templ.SafeURL(page.Workspace.AdvancedURL) }>Mais opções de planeamento</a>
+		</nav></details>
 	</div>
 }
 
-templ structuredWorkspaceBand(label string, appointments []StructuredWorkspaceAppointment) {
+templ structuredWorkspaceBand(label string, appointments []StructuredWorkspaceAppointment, addURL, dayLabel string) {
 	<section class="week-day__band" aria-label={ label }>
 		<h4>{ label }</h4>
 		if len(appointments) == 0 {
 			<p class="week-day__empty">Ainda sem planeamento</p>
+			if addURL != "" {
+				<a class="week-day__empty-add" href={ templ.SafeURL(addURL) } aria-label={ "Adicionar sessão · " + label + " · " + dayLabel + " (sem horário predefinido)" }>Adicionar sessão neste dia</a>
+			}
 		} else {
 			<ul class="week-day__appointments">
 				for _, appointment := range appointments {
@@ -168,13 +193,10 @@ templ structuredWorkspaceBand(label string, appointments []StructuredWorkspaceAp
 							<span>
 								{ structuredEntryKindLabel(appointment.EntryKind) }
 							</span>
-							if len(appointment.Modalities) > 0 {
-								<span class="record-meta">
-									{ structuredModalitiesLabel(appointment.Modalities) }
-								</span>
-							}
 							if appointment.Status == "CANCELLED" {
 								<span class="badge badge--error">Cancelada</span>
+							} else if appointment.Done {
+								<span class="badge">Realizado · tempo decorrido</span>
 							}
 						</a>@structuredWorkspaceAppointmentActions(appointment)
 					</li>
@@ -185,7 +207,8 @@ templ structuredWorkspaceBand(label string, appointments []StructuredWorkspaceAp
 }
 
 templ structuredWorkspaceAppointmentActions(appointment StructuredWorkspaceAppointment) {
-
+	if appointment.EditURL != "" || appointment.CancelURL != "" || appointment.CopyURL != "" || appointment.RoutineURL != "" || appointment.AdaptURL != "" {
+	<details class="week-appointment__more"><summary>Opções de { appointment.Title }</summary><nav aria-label={ "Opções de " + appointment.Title }>
 						if appointment.EditURL != "" {
 							<a class="action action--quiet" href={ templ.SafeURL(appointment.EditURL) } aria-label={ "Alterar · " + appointment.Title + " · " + appointment.StartsOn + " · " + structuredWorkspaceTime(appointment) }>Alterar</a>
 						}
@@ -200,6 +223,8 @@ templ structuredWorkspaceAppointmentActions(appointment StructuredWorkspaceAppoi
 	}
 	if appointment.AdaptURL != "" {
 		<a class="action action--quiet" href={ templ.SafeURL(appointment.AdaptURL) } aria-label={ "Adaptar para… · " + appointment.Title + " · " + appointment.StartsOn + " · " + structuredWorkspaceTime(appointment) }>Adaptar para…</a>
+	}
+	</nav></details>
 	}
 }
 
@@ -311,13 +336,25 @@ func structuredWorkspacePublicationLabel(p StructuredWorkspacePublication) strin
 func structuredWorkspaceActions(w StructuredWeekWorkspace) []components.PageAction {
 	actions := []components.PageAction{}
 	if w.HasWeek {
-		actions = append(actions, components.PageAction{Label: "Adicionar sessão", Href: w.AddSessionURL, Variant: "primary"})
-		if w.WaterCreateURL != "" { actions = append(actions, components.PageAction{Label: "Treino de água", Href: w.WaterCreateURL, Variant: "secondary"}) }
+		actions = append(actions, components.PageAction{Label: "Novo treino", Href: w.AddSessionURL, Variant: "primary"})
 	} else { actions = append(actions, components.PageAction{Label: "Criar semana", Href: w.CreateWeekURL, Variant: "primary"}) }
-	for _, a := range []components.PageAction{{Label: "Copiar semana", Href: w.CopyURL, Variant: "secondary"}, {Label: "Usar rotina", Href: w.RoutineURL, Variant: "secondary"}, {Label: "Adaptar para…", Href: w.AdaptURL, Variant: "secondary"}} {
-		if a.Href != "" { actions = append(actions, a) }
-	}
 	return actions
+}
+func structuredShortDate(iso string) string {
+ d, err := time.Parse("2006-01-02", iso)
+ if err != nil { return iso }
+ return d.Format("02/01")
+}
+func structuredAttendancePeriodURL(group, start string) string {
+ month := ""
+ if len(start) >= 7 { month = start[:7] }
+ return "/admin/treinos/estruturados/presencas?" + url.Values{"group_id":{group},"month":{month}}.Encode()
+}
+func structuredDayHeading(iso string) string {
+ d, err := time.Parse("2006-01-02", iso)
+ if err != nil { return iso }
+ names := [...]string{"Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"}
+ return names[d.Weekday()] + " " + d.Format("02/01")
 }
 func structuredWorkspaceMetadata(w StructuredWeekWorkspace) []components.StatusItem {
 	items := []components.StatusItem{{Label: "Participação", Value: w.Scope}, {Label: "Atletas", Value: fmt.Sprint(w.MemberCount)}}

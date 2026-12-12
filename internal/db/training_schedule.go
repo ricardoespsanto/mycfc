@@ -83,7 +83,7 @@ func VerifyTrainingScheduleMigrationFinal(ctx context.Context, q TrainingSchedul
 // verifyTrainingScheduleAdmissionSchema accepts only explicitly reviewed old
 // inventories before definition changes, and the current final P schema.
 func verifyTrainingScheduleAdmissionSchema(ctx context.Context, q TrainingScheduleQueryReader, digest string) error {
-	if digest == EmbeddedMigrationDigest() {
+	if digest == EmbeddedMigrationDigest() || digest == releasecontract.NormalPreSelfReportDigest || digest == releasecontract.NormalPreSessionAudienceDigest || digest == releasecontract.NormalPreCoachNotesDigest || digest == releasecontract.NormalPreAttendanceDigest {
 		return verifyTrainingScheduleSchema(ctx, q, TrainingScheduleContractP, false)
 	}
 	if digest == releasecontract.NormalAuthoringParentDigest || digest == releasecontract.NormalRecipientParentDigest {

@@ -23,6 +23,12 @@ templ Dashboard(page DashboardPage) {
 
 templ dashboardContent(page DashboardPage) {
 	@components.PageHeader("O meu programa", page.Heading, page.Intro, page.Actions)
+	if page.ShowAgenda {
+		@Calendar(page.Agenda, "Eventos e treinos relevantes para o seu perfil.")
+	}
+	if !page.ShowAgenda && len(page.Sections) == 0 && page.EmptyText != "" {
+		@components.EmptyState("Sem atividade para apresentar", page.EmptyText)
+	}
 	for _, section := range page.Sections {
 		<section class="module">
 			@components.SectionHeading("Visão geral", section.Heading, dashboardSectionSummary(section.Heading))
@@ -38,15 +44,12 @@ templ dashboardContent(page DashboardPage) {
 			}
 		</section>
 	}
-	if page.ShowAgenda {
-		@Calendar(page.Agenda, "Eventos e treinos relevantes para o seu perfil.")
-	}
 }
 
 func dashboardSectionSummary(heading string) string {
 	switch heading {
 	case "Desempenho":
-		return "Métricas recentes para acompanhar a sua evolução."
+		return "Medições recentes registadas para a sua conta."
 	case "Treinos recentes":
 		return "Registos das sessões realizadas nos últimos 90 dias."
 	case "Notícias":

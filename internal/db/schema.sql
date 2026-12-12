@@ -569,12 +569,17 @@ CREATE FUNCTION audit_photo_album_change() RETURNS trigger LANGUAGE plpgsql AS $
 CREATE TRIGGER photo_albums_audit_trigger AFTER INSERT OR UPDATE OF status ON photo_albums FOR EACH ROW EXECUTE FUNCTION audit_photo_album_change();
 CREATE FUNCTION prevent_photo_album_audit_mutation() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'photo album audit events are append-only'; END; $$;
 CREATE TRIGGER photo_album_audit_events_immutable_trigger BEFORE UPDATE OR DELETE ON photo_album_audit_events FOR EACH ROW EXECUTE FUNCTION prevent_photo_album_audit_mutation();
-CREATE TYPE announcement_status AS ENUM ('DRAFT', 'PUBLISHED', 'EXPIRED'); CREATE TYPE announcement_target_type AS ENUM ('PROGRAMME', 'TEAM', 'CATEGORY', 'MODALITY', 'EVENT', 'GUARDIAN');
+CREATE TYPE announcement_status AS ENUM ('DRAFT', 'PUBLISHED', 'EXPIRED'); CREATE TYPE announcement_target_type AS ENUM ('PROGRAMME', 'TEAM', 'CATEGORY', 'MODALITY', 'EVENT', 'GUARDIAN', 'SESSION');
 CREATE TABLE announcements (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), title varchar(180) NOT NULL, body varchar(4000) NOT NULL, status announcement_status NOT NULL DEFAULT 'DRAFT', author_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT, published_by_id uuid NULL REFERENCES users(id) ON DELETE RESTRICT, expired_by_id uuid NULL REFERENCES users(id) ON DELETE RESTRICT, published_at timestamptz NULL, expires_at timestamptz NULL, expired_at timestamptz NULL, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), CONSTRAINT announcements_title_valid CHECK (title = btrim(title) AND char_length(title) BETWEEN 2 AND 180), CONSTRAINT announcements_body_valid CHECK (body = btrim(body) AND char_length(body) BETWEEN 2 AND 4000), CONSTRAINT announcements_status_valid CHECK ((status = 'DRAFT' AND published_at IS NULL AND published_by_id IS NULL AND expired_at IS NULL AND expired_by_id IS NULL) OR (status = 'PUBLISHED' AND published_at IS NOT NULL AND published_by_id IS NOT NULL AND expired_at IS NULL AND expired_by_id IS NULL) OR (status = 'EXPIRED' AND published_at IS NOT NULL AND published_by_id IS NOT NULL AND expired_at IS NOT NULL AND expired_by_id IS NOT NULL)), CONSTRAINT announcements_expiry_valid CHECK (expires_at IS NULL OR published_at IS NULL OR expires_at > published_at)); CREATE INDEX announcements_visible_idx ON announcements (status, published_at DESC, expires_at);
 CREATE TABLE announcement_targets (announcement_id uuid NOT NULL REFERENCES announcements(id) ON DELETE CASCADE, target_type announcement_target_type NOT NULL, target_id uuid NULL, CONSTRAINT announcement_targets_shape_valid CHECK ((target_type = 'GUARDIAN' AND target_id IS NULL) OR (target_type <> 'GUARDIAN' AND target_id IS NOT NULL))); CREATE UNIQUE INDEX announcement_targets_unique_idx ON announcement_targets (announcement_id, target_type, target_id) NULLS NOT DISTINCT; CREATE INDEX announcement_targets_lookup_idx ON announcement_targets (target_type, target_id, announcement_id);
 CREATE TABLE announcement_deliveries (announcement_id uuid NOT NULL REFERENCES announcements(id) ON DELETE CASCADE, user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE, delivered_at timestamptz NOT NULL DEFAULT now(), read_at timestamptz NULL, PRIMARY KEY (announcement_id, user_id)); CREATE INDEX announcement_deliveries_user_idx ON announcement_deliveries (user_id, read_at, delivered_at DESC);
+CREATE TABLE public.announcement_session_context (announcement_id uuid PRIMARY KEY REFERENCES public.announcements(id) ON DELETE RESTRICT, session_id uuid NOT NULL REFERENCES public.training_sessions(id) ON DELETE RESTRICT, group_id uuid NOT NULL REFERENCES public.training_groups(id) ON DELETE RESTRICT, session_on date NOT NULL, reviewed_audience_sha256 text NOT NULL CHECK (reviewed_audience_sha256 ~ '^[0-9a-f]{64}$'), created_at timestamptz NOT NULL DEFAULT clock_timestamp());
+CREATE INDEX announcement_session_context_session_idx ON public.announcement_session_context(session_id,announcement_id);
+CREATE TABLE public.announcement_session_recipients (announcement_id uuid NOT NULL REFERENCES public.announcement_session_context(announcement_id) ON DELETE RESTRICT, subject_user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT, membership_id uuid NOT NULL REFERENCES public.user_memberships(id) ON DELETE RESTRICT, PRIMARY KEY (announcement_id,subject_user_id));
+CREATE INDEX announcement_session_recipients_subject_idx ON public.announcement_session_recipients(subject_user_id,announcement_id);
 CREATE TABLE announcement_audit_events (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), announcement_id uuid NOT NULL REFERENCES announcements(id) ON DELETE RESTRICT, action varchar(20) NOT NULL, actor_user_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT, occurred_at timestamptz NOT NULL DEFAULT now(), CONSTRAINT announcement_audit_action_valid CHECK (action IN ('AUTHORED', 'PUBLISHED', 'EXPIRED'))); CREATE INDEX announcement_audit_events_announcement_idx ON announcement_audit_events (announcement_id, occurred_at);
 CREATE TABLE whatsapp_group_targets (whatsapp_group_id uuid NOT NULL REFERENCES whatsapp_groups(id) ON DELETE CASCADE, target_type announcement_target_type NOT NULL, target_id uuid NULL, CONSTRAINT whatsapp_group_targets_shape_valid CHECK ((target_type = 'GUARDIAN' AND target_id IS NULL) OR (target_type <> 'GUARDIAN' AND target_id IS NOT NULL))); CREATE UNIQUE INDEX whatsapp_group_targets_unique_idx ON whatsapp_group_targets (whatsapp_group_id, target_type, target_id) NULLS NOT DISTINCT; CREATE INDEX whatsapp_group_targets_lookup_idx ON whatsapp_group_targets (target_type, target_id, whatsapp_group_id);
+ALTER TABLE public.whatsapp_group_targets ADD CONSTRAINT whatsapp_group_no_session_target CHECK (target_type::text <> 'SESSION');
 INSERT INTO whatsapp_group_targets (whatsapp_group_id, target_type, target_id) SELECT id, 'PROGRAMME', programme_id FROM whatsapp_groups WHERE programme_id IS NOT NULL;
 CREATE FUNCTION audit_announcement_change() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF TG_OP = 'INSERT' THEN INSERT INTO announcement_audit_events (announcement_id, action, actor_user_id) VALUES (NEW.id, 'AUTHORED', NEW.author_id); ELSIF OLD.status = 'DRAFT' AND NEW.status = 'PUBLISHED' THEN INSERT INTO announcement_audit_events (announcement_id, action, actor_user_id) VALUES (NEW.id, 'PUBLISHED', NEW.published_by_id); ELSIF OLD.status = 'PUBLISHED' AND NEW.status = 'EXPIRED' THEN INSERT INTO announcement_audit_events (announcement_id, action, actor_user_id) VALUES (NEW.id, 'EXPIRED', NEW.expired_by_id); ELSE RAISE EXCEPTION 'announcements may only be authored, published, or expired'; END IF; RETURN NEW; END; $$;
 CREATE TRIGGER announcements_audit_trigger AFTER INSERT OR UPDATE ON announcements FOR EACH ROW EXECUTE FUNCTION audit_announcement_change();
@@ -13058,4 +13063,76 @@ BEGIN
 END $$;
 CREATE TRIGGER person_canoe_craft_classes_rhythm_witness BEFORE INSERT OR UPDATE OR DELETE ON public.person_canoe_craft_classes FOR EACH ROW EXECUTE FUNCTION public.touch_training_rhythm_sporting_permissions();
 CREATE TRIGGER person_sporting_modalities_rhythm_witness BEFORE INSERT OR UPDATE OR DELETE ON public.person_sporting_modalities FOR EACH ROW EXECUTE FUNCTION public.touch_training_rhythm_sporting_permissions();
+
+-- #412 actual attendance: absent row is UNMARKED; correction events are immutable.
+CREATE TABLE public.training_session_attendance (
+ session_id uuid NOT NULL REFERENCES public.training_sessions(id) ON DELETE RESTRICT,
+ membership_id uuid NOT NULL REFERENCES public.user_memberships(id) ON DELETE RESTRICT,
+ state text NOT NULL CHECK (state IN ('UNMARKED','PRESENT','ABSENT')),
+ version bigint NOT NULL CHECK (version > 0),
+ updated_by_id uuid NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
+ updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ PRIMARY KEY(session_id,membership_id)
+);
+CREATE TABLE public.training_session_attendance_events (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ session_id uuid NOT NULL REFERENCES public.training_sessions(id) ON DELETE RESTRICT,
+ membership_id uuid NOT NULL REFERENCES public.user_memberships(id) ON DELETE RESTRICT,
+ group_id uuid NOT NULL REFERENCES public.training_groups(id) ON DELETE RESTRICT,
+ session_on date NOT NULL,
+ from_state text NOT NULL CHECK (from_state IN ('UNMARKED','PRESENT','ABSENT')),
+ to_state text NOT NULL CHECK (to_state IN ('UNMARKED','PRESENT','ABSENT') AND to_state <> from_state),
+ version bigint NOT NULL CHECK(version > 0),
+ actor_user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
+ occurred_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ UNIQUE(session_id,membership_id,version)
+);
+CREATE INDEX training_session_attendance_events_session_idx ON public.training_session_attendance_events(session_id,occurred_at,id);
+CREATE FUNCTION public.training_attendance_event_immutable() RETURNS trigger
+ LANGUAGE plpgsql SET search_path=pg_catalog,public AS $$
+BEGIN
+ RAISE EXCEPTION USING ERRCODE='55000',MESSAGE='training_attendance_event_immutable';
+END $$;
+CREATE TRIGGER training_session_attendance_events_immutable BEFORE UPDATE OR DELETE ON public.training_session_attendance_events FOR EACH ROW EXECUTE FUNCTION public.training_attendance_event_immutable();
 REVOKE ALL ON FUNCTION public.touch_training_rhythm_profile_plans(),public.lock_training_rhythm_zone_parent(),public.guard_training_rhythm_profile_delete(),public.guard_training_rhythm_variation(),public.touch_training_rhythm_sporting_permissions() FROM PUBLIC;
+
+-- #413 private coach-only session note. No lifecycle/athlete/publication state.
+CREATE TABLE public.training_session_coach_notes (
+ session_id uuid PRIMARY KEY REFERENCES public.training_sessions(id) ON DELETE RESTRICT,
+ note text NOT NULL CHECK(char_length(note)<=2000),
+ version bigint NOT NULL CHECK(version>0),
+ updated_by_id uuid NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
+ updated_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+
+-- #414 optional athlete self-report; separate from coach attendance.
+CREATE TABLE public.training_session_self_reports (
+ session_id uuid NOT NULL REFERENCES public.training_sessions(id) ON DELETE RESTRICT,
+ athlete_user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
+ membership_id uuid NOT NULL REFERENCES public.user_memberships(id) ON DELETE RESTRICT,
+ intention text NULL CHECK (intention IN ('GOING','NOT_GOING')),
+ actual text NULL CHECK (actual IN ('ATTENDED','NOT_ATTENDED')),
+ intention_version bigint NOT NULL DEFAULT 0 CHECK (intention_version>=0),
+ actual_version bigint NOT NULL DEFAULT 0 CHECK (actual_version>=0),
+ updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ PRIMARY KEY(session_id,athlete_user_id)
+);
+CREATE INDEX training_session_self_reports_athlete_idx ON public.training_session_self_reports(athlete_user_id,session_id);
+CREATE TABLE public.training_session_self_report_events (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ session_id uuid NOT NULL REFERENCES public.training_sessions(id) ON DELETE RESTRICT,
+ athlete_user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
+ membership_id uuid NOT NULL REFERENCES public.user_memberships(id) ON DELETE RESTRICT,
+ kind text NOT NULL CHECK (kind IN ('INTENTION','ACTUAL')),
+ from_state text NOT NULL,
+ to_state text NOT NULL CHECK (to_state<>from_state),
+ version bigint NOT NULL CHECK (version>0),
+ occurred_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ UNIQUE(session_id,athlete_user_id,kind,version)
+);
+CREATE FUNCTION public.training_self_report_event_immutable() RETURNS trigger
+ LANGUAGE plpgsql SET search_path=pg_catalog,public AS $$
+BEGIN
+ RAISE EXCEPTION USING ERRCODE='55000',MESSAGE='training_self_report_event_immutable';
+END $$;
+CREATE TRIGGER training_session_self_report_events_immutable BEFORE UPDATE OR DELETE ON public.training_session_self_report_events FOR EACH ROW EXECUTE FUNCTION public.training_self_report_event_immutable();

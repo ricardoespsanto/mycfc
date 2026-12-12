@@ -1,0 +1,28 @@
+# Shared theme consistency — local source and evidence
+
+Owner request: Planeamento must not revert from the dark Hoje view to a white page. This is a local, unreleased presentation refactor. No auth, authorization, guardian, subject, record, policy, route, or live preview change.
+
+## RED → GREEN
+
+- RED on the previous shipped CSS: Lead's read-only minimal same-body probe, `theme-transition-repro.json` under the Lead `chrome-colour-review` scratch directory. Dark Hoje child: body `rgb(18,37,42)`, text `rgb(239,248,246)`, scheme dark; replacing only the child with an ordinary section: body `rgb(246,248,248)`, text `rgb(20,37,45)`, scheme light. This is CSS inheritance evidence, **not** a native Planeamento click.
+- GREEN locally: the theme now originates in `:root` under `prefers-color-scheme`, independently of content classes. The four route-content dark token allowlists are removed. The same templ-rendered app shell is exercised in one browser page through Hoje → plain Planeamento → group → week → session → attendance → profile → member calendar → guardian → admin → legal → error. The light and dark 1280/320 matrix (`theme-matrix.json` in the engineer scratch directory) records 56 source-shell/content states, with zero theme resets; body `#f6f8f8`/`#12252a`, surface `#fff`/`#1b3237`, chrome `#eef3f3`/`#1b3237`. This is **synthetic content and a local built asset**, not routed actor acceptance. The synthetic session section is not a real top-layer dialog; its 320px overflow observation is excluded from that fixture's width assertion, not asserted as a native pass.
+- `scripts/theme-contract.test.mjs` failed both cases before the refactor and passes after; `e2e/theme-consistency.spec.mjs` is an opt-in, GET-only actual coach same-actor Hoje → Planeamento → perfil → Back read, with desktop/320px screenshots and computed tokens. It requires the existing `E2E_UI_REFERENCE_FIXTURE` normal coach state; it was **NOT RUN locally**, not treated as a pass. The preview remains owned by SRE.
+
+## Source-family audit and bounded browser evidence
+
+All `ui/pages/*.templ` and `ui/components/*.templ` were searched for inline styles and literal hex/background declarations: none matched. Existing 45-page/eight-component inventory plus additive pages therefore consume shared CSS or browser assets, not per-template colour literals. Shared semantic tokens now cover auth/app/public shell, typography and legal links, form inputs, cards, calendar cells, admin subnav, status/empty/error/confirmation surfaces, workspace, dialogs and mobile disclosures. Intentional club marketing hero/photos and status-colour meaning remain; only the crest image has a scoped black/white presentation filter. The public header/footer use the same quiet chrome family, and the 320px public header gives its brand and both account actions separate rows rather than hiding login.
+
+| Source family | Local disposition | Native successor evidence |
+| --- | --- | --- |
+| Auth login/recovery/registration and signed-out legal/404 | Shared document palette, form/status/legal CSS; local auth shell light/dark desktop/320px screenshot and closed-state axe | Real routed error/recovery/signup acceptance NOT RUN locally; closed preview signup gate untouched |
+| Coach Hoje/Planeamento/group/week/session/attendance/report | Shared app palette regardless of main wrapper; local same-page content transitions and screenshots | Actual same-person links, authorizations and domain outcomes NOT RUN locally; opt-in coach spec retained |
+| Member events/calendar/notices/training/profile/self-report | Shared app tokens; synthetic calendar/card/empty/state checks | Actual member routes, open calendar and athlete actions NOT RUN on this source |
+| Guardian dependent discovery/authority/handoff | Shared app tokens; synthetic card/label checks | Actual verified-guardian and handoff routes NOT RUN on this source |
+| Admin collections/system/fleet/news | Shared app and legacy-card/subnav tokens; synthetic admin card check | Admin routes and writes NOT RUN on this source; no preview gates opened |
+| Public landing | Public header/footer and editable sections use semantic document/chrome colours; hero and photos retain editorial identity; light/dark 1280/320 screenshots | Actual routed public landing NOT RUN on this source |
+
+Local rendered templ auth/app/public shell closed-state axe: zero serious/critical across light/dark and desktop/320px (12 scans). Opened 320px native no-JS menu and JS drawer computed colours were checked in both themes; JS-enabled axe was run while the drawer was **open** in both themes and returned zero serious/critical. No-JS menu was inspected by screenshot and computed colour, not axe. Files `shell-colour-results.json`, `theme-matrix.json`, `shell-app-*-320-*-menu.png`, `shell-app-*-320-js-drawer.png`, and `theme-*.png` are under `/home/ricardoes/.hermes/profiles/mycfcengineer/cache/scratch/`.
+
+## Test and release boundary
+
+`npm test`, `npm run build`, focused Go UI/component tests, `go vet ./...`, syntax and diff checks are the relevant source checks. Full `go test ./...` currently FAILS at `internal/handlers/TestWorkspaceGetKeepsEmptySelectedDayAndResetsOutsideChangedWeek` (`GET status=200 expected native day=2026-11-16`), whose fixture fixes absolute November 2026 dates and is unrelated to this CSS-only app change; it remains **FAIL**, not a pass. A routed successor, expanded-calendar axe, full Tab/SR/zoom, verified-guardian/connected-provider lifecycle and preview/production acceptance are NOT RUN. The owner-requested colour outcome is locally reproducible; Lead's single frozen-source routed verification and SRE-only preview refresh remain separate.

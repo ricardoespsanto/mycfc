@@ -42,7 +42,7 @@ func TestWeekWorkspaceSevenDaysAndTruthfulAppointments(t *testing.T) {
 			t.Errorf("missing day %d", i)
 		}
 	}
-	for _, want := range []string{`name="group_id" value="group"`, `name="week_id"`, `aria-current="date"`, `data-selected="false"`, `aria-label="Adicionar sessão · Dia 1, 2026-11-09"`, "Descanso", "Ainda sem planeamento", "16:00–18:00", "23:00–2026-11-10 00:15", "Cancelada", "Água + Ginásio", "Rascunho · nunca publicado"} {
+	for _, want := range []string{`name="group_id" value="group"`, `name="week_id"`, `name="weekday" value="0"`, `aria-current="date"`, `data-selected="false"`, "Novo treino neste dia", "Descanso", "Sem treinos", "16:00–18:00", "23:00–2026-11-10 00:15", "Cancelada", "Rascunho · nunca publicado"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %q", want)
 		}
@@ -51,6 +51,31 @@ func TestWeekWorkspaceSevenDaysAndTruthfulAppointments(t *testing.T) {
 		t.Fatal("hybrid duplicated instead of one appointment")
 	}
 }
+func TestWeekWorkspaceMobileDayAnchorsAndEmptySlotsKeepExactDayOnly(t *testing.T) {
+	p := workspaceFixture()
+	p.Workspace.Days[3].Label = "Quinta-feira com nome muito extenso para o ecrã"
+	body := renderWorkspace(t, p)
+	before := -1
+	for i := 0; i < 7; i++ {
+		date := fmt.Sprintf("2026-11-%02d", i+9)
+		position := strings.Index(body, `id="week-day-`+date+`"`)
+		if position <= before {
+			t.Fatalf("days not chronological at %s", date)
+		}
+		before = position
+		if !strings.Contains(body, `#week-day-`+date+`"`) {
+			t.Fatalf("day jump not anchored to %s", date)
+		}
+	}
+	day := p.Workspace.Days[3]
+	if !strings.Contains(body, `href="`+html.EscapeString(day.AddSessionURL)+`"`) || !strings.Contains(body, "Sem treinos") || strings.Contains(body, "Ainda sem planeamento") {
+		t.Fatal("quiet empty day lost scoped add destination or kept competing slot actions")
+	}
+	if strings.Contains(body, `name="starts_at" type="datetime-local" value="2026-11-12`) {
+		t.Fatal("empty slot fabricated a timestamp")
+	}
+}
+
 func TestWeekWorkspacePublicationStates(t *testing.T) {
 	for _, state := range []string{"never", "current", "changes", "unavailable", ""} {
 		p := workspaceFixture()
@@ -195,9 +220,11 @@ func TestNativeWorkspaceGetFormsRetainSelectedEmptyDay(t *testing.T) {
 	p := workspaceFixture()
 	p.SelectedDay = "2026-11-14"
 	p.Workspace.SelectedDay = p.SelectedDay
+	p.Workspace.Days[0].Selected = false
+	p.Workspace.Days[5].Selected = true
 	p.SelectedSessionID = ""
-	if body := renderWorkspace(t, p); !strings.Contains(body, `name="day" value="2026-11-14"`) {
-		t.Fatal("week selector drops exact day")
+	if body := renderWorkspace(t, p); !strings.Contains(body, `name="weekday" value="5"`) {
+		t.Fatal("week selector drops selected weekday")
 	}
 	var out bytes.Buffer
 	if err := structuredRoutineLibrary(p).Render(context.Background(), &out); err != nil {
@@ -279,13 +306,13 @@ func TestWeekWorkspaceFocusedWaterEntryRetainsGenericPaths(t *testing.T) {
 		p.Workspace.Days[i].WaterCreateURL = "/admin/treinos/estruturados/semanas/week/treinos/criar?day=" + p.Workspace.Days[i].Date
 	}
 	body := renderWorkspace(t, p)
-	for _, href := range append([]string{p.Workspace.WaterCreateURL, p.Workspace.AddSessionURL, p.Workspace.AdvancedURL}, p.Workspace.Days[0].AddSessionURL, p.Workspace.Days[6].WaterCreateURL) {
+	for _, href := range append([]string{p.Workspace.AddSessionURL, p.Workspace.AdvancedURL}, p.Workspace.Days[0].AddSessionURL, p.Workspace.Days[6].WaterCreateURL) {
 		if !strings.Contains(body, `href="`+html.EscapeString(href)+`"`) {
 			t.Fatalf("lost scoped entry %s", href)
 		}
 	}
-	if strings.Count(body, ">Treino de água</a>") != 8 || strings.Count(body, ">Adicionar sessão</a>") != 8 || !strings.Contains(body, `aria-label="Treino de água · Dia 7, 2026-11-15"`) {
-		t.Fatal("header/day focused links must coexist with generic entries")
+	if strings.Count(body, ">Treino de água</a>") != 7 || strings.Count(body, ">Novo treino neste dia</a>") != 7 || strings.Count(body, ">Novo treino</a>") != 1 || !strings.Contains(body, "Opções do dia") {
+		t.Fatal("one primary new action and contextual day links must coexist")
 	}
 	if dir := os.Getenv("WORKSPACE_COMPONENT_EVIDENCE"); dir != "" {
 		if !filepath.IsAbs(dir) || !strings.HasPrefix(filepath.Clean(dir), filepath.Clean(os.TempDir())+string(os.PathSeparator)) {
@@ -302,7 +329,7 @@ func TestWeekWorkspaceFocusedWaterEntryRetainsGenericPaths(t *testing.T) {
 	p.Workspace.WaterCreateURL = ""
 	p.Workspace.Days[0].WaterCreateURL = ""
 	body = renderWorkspace(t, p)
-	if strings.Count(body, ">Treino de água</a>") != 6 || strings.Count(body, ">Adicionar sessão</a>") != 8 {
+	if strings.Count(body, ">Treino de água</a>") != 6 || strings.Count(body, ">Novo treino neste dia</a>") != 7 {
 		t.Fatal("only empty focused URLs should hide focused entries")
 	}
 	p.Workspace.HasWeek = false
@@ -316,7 +343,7 @@ func TestWorkspaceAppointmentMutationLinksAreScopedSiblingActions(t *testing.T) 
 	a.Title = "Água <própria>"
 	a.EditURL = "/admin/treinos/estruturados/semanas/week/treinos/hybrid/editar?day=2026-11-09&scope=week"
 	a.CancelURL = "/admin/treinos/estruturados/semanas/week/treinos/hybrid/cancelar?day=2026-11-09"
-	body := renderScheduleComponent(t, structuredWorkspaceBand("Tarde", []StructuredWorkspaceAppointment{a}))
+	body := renderScheduleComponent(t, structuredWorkspaceBand("Tarde", []StructuredWorkspaceAppointment{a}, "", ""))
 	if strings.Count(body, `class="week-appointment"`) != 1 || strings.Count(body, `href="`+a.URL+`"`) != 1 {
 		t.Fatal("existing detail link must stay intact")
 	}
@@ -338,13 +365,13 @@ func TestWorkspaceAppointmentMutationLinksAreScopedSiblingActions(t *testing.T) 
 		t.Fatal("unsafe or nested sibling action")
 	}
 	a.CancelURL = ""
-	body = renderScheduleComponent(t, structuredWorkspaceBand("Tarde", []StructuredWorkspaceAppointment{a}))
+	body = renderScheduleComponent(t, structuredWorkspaceBand("Tarde", []StructuredWorkspaceAppointment{a}, "", ""))
 	if strings.Contains(body, ">Cancelar</a>") || !strings.Contains(body, ">Alterar</a>") {
 		t.Fatal("empty cancel URL must hide only cancel entry")
 	}
 	a.EditURL = ""
 	a.CancelURL = "/scoped/cancel"
-	body = renderScheduleComponent(t, structuredWorkspaceBand("Tarde", []StructuredWorkspaceAppointment{a}))
+	body = renderScheduleComponent(t, structuredWorkspaceBand("Tarde", []StructuredWorkspaceAppointment{a}, "", ""))
 	if strings.Contains(body, ">Alterar</a>") || !strings.Contains(body, ">Cancelar</a>") {
 		t.Fatal("empty edit URL must hide only edit entry")
 	}
@@ -373,7 +400,7 @@ func TestReuseWorkspaceOptionalEntriesPreserveDetailEditCancel(t *testing.T) {
 			t.Fatal("missing contextual entry", href)
 		}
 	}
-	if !strings.Contains(body, `aria-label="Copiar dia · Dia 1, 2026-11-09"`) || !strings.Contains(body, `aria-label="Copiar sessão · Água e ginásio · 2026-11-09 · 16:00–18:00"`) {
+	if !strings.Contains(body, `aria-label="Opções · Dia 1"`) || !strings.Contains(body, `aria-label="Copiar sessão · Água e ginásio · 2026-11-09 · 16:00–18:00"`) {
 		t.Fatal("context must distinguish repeated action links")
 	}
 	for _, anchor := range regexp.MustCompile(`(?s)<a\b[^>]*>.*?</a>`).FindAllString(body, -1) {

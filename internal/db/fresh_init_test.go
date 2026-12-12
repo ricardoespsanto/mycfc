@@ -184,7 +184,7 @@ func TestFreshReceiptAcceptsOnlyPinnedGenesisAcrossForwardMigration(t *testing.T
 	t.Cleanup(func() { releasecontract.Version, releasecontract.Candidate = oldVersion, oldCandidate })
 	var original []string
 	for _, version := range EmbeddedMigrationInventory() {
-		if version != "202610010003_privacy_attachment_trigger_runtime" && version != TrainingScheduleCompatibilityMigration && version != TrainingRecipientRevisionMigration && version != TrainingPartialAuthoringMigration && version != TrainingWorkoutGraphIntegrityMigration && version != TrainingDatedPlacementsMigration && version != TrainingRhythmReferencesMigration {
+		if version != "202610010003_privacy_attachment_trigger_runtime" && version != TrainingScheduleCompatibilityMigration && version != TrainingRecipientRevisionMigration && version != TrainingPartialAuthoringMigration && version != TrainingWorkoutGraphIntegrityMigration && version != TrainingDatedPlacementsMigration && version != TrainingRhythmReferencesMigration && version != "202611130001_training_attendance" && version != "202611130002_training_coach_notes" && version != "202611130003_announcement_session_audience" && version != "202611140001_training_self_reports" {
 			original = append(original, version)
 		}
 	}

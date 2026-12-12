@@ -72,7 +72,7 @@ func polarIntegrationContent(page PolarIntegrationPage) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = components.PageHeader("Conta", "Polar Flow", "Ligue voluntariamente a sua conta Polar para trazer atividades recentes para o MyCFCoimbra.", []components.PageAction{{Label: "Voltar ao perfil", Href: "/perfil", Variant: "secondary"}}).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.PageHeader("Conta", "Polar Flow", "Integração opcional da sua conta com atividades recentes da Polar.", []components.PageAction{{Label: "Voltar ao perfil", Href: "/perfil", Variant: "secondary"}}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -89,13 +89,13 @@ func polarIntegrationContent(page PolarIntegrationPage) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if !page.Available {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<p>A ligação Polar ainda não está disponível. Pode continuar a usar o MyCFCoimbra normalmente.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<p><strong>Indisponível.</strong> A ligação Polar ainda não está disponível. Pode continuar a usar o MyCFCoimbra normalmente.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
 		if page.Available && !page.Connected {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<p>Ao continuar, a Polar pedirá autorização para o MyCFCoimbra ler as suas atividades. Pode desligar quando quiser.</p><form method=\"post\" action=\"/perfil/integracoes/polar/ligar\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<p><strong>Não ligada.</strong> Ao continuar, a Polar pedirá autorização para o MyCFCoimbra ler as suas atividades. Pode desligar quando quiser.</p><form method=\"post\" action=\"/perfil/integracoes/polar/ligar\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -103,23 +103,31 @@ func polarIntegrationContent(page PolarIntegrationPage) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<button class=\"action\" type=\"submit\">Ligar a Polar Flow</button></form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<button class=\"action action--primary\" type=\"submit\">Ligar a Polar Flow</button></form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
 		if page.Connected {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<p>Polar Flow está ligada. Só são lidas atividades recentes; isto não altera a sua participação em treinos ou eventos.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<p><strong>Ligada.</strong> Só são lidas atividades recentes; isto não altera a sua participação em treinos ou eventos.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if page.NeedsReauthorization {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<p class=\"field-hint\">A Polar pediu uma nova autorização. Volte a ligar para continuar a sincronizar.</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<p class=\"field-hint\">A Polar pediu uma nova autorização. Volte a ligar para continuar a sincronizar.</p><form method=\"post\" action=\"/perfil/integracoes/polar/ligar\">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = page.Meta.CSRFField.Render(ctx, templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<button class=\"action action--primary\" type=\"submit\">Voltar a autorizar</button></form>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, " <div class=\"task-actions\"><form method=\"post\" action=\"/perfil/integracoes/polar/sincronizar\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, " <div class=\"task-actions\"><form method=\"post\" action=\"/perfil/integracoes/polar/sincronizar\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -127,7 +135,25 @@ func polarIntegrationContent(page PolarIntegrationPage) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<button class=\"action action--secondary\" type=\"submit\">Sincronizar agora</button></form><form method=\"post\" action=\"/perfil/integracoes/polar/desligar\">")
+			var templ_7745c5c3_Var3 = []any{"action " + polarSyncActionClass(page.NeedsReauthorization)}
+			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var3...)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<button class=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var4 string
+			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.ResolveAttributeValue(templ.CSSClasses(templ_7745c5c3_Var3).String())
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/pages/polar_integration.templ`, Line: 1, Col: 0}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\" type=\"submit\">Sincronizar agora</button></form><form method=\"post\" action=\"/perfil/integracoes/polar/desligar\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -135,17 +161,24 @@ func polarIntegrationContent(page PolarIntegrationPage) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<button class=\"action action--danger\" type=\"submit\">Desligar Polar Flow</button></form></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<button class=\"action action--danger\" type=\"submit\">Desligar Polar Flow</button></form></div><p class=\"field-hint\">Desligar remove as credenciais e interrompe novas sincronizações; não apaga automaticamente atividades já guardadas.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</section></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</section></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		return nil
 	})
+}
+
+func polarSyncActionClass(needsReauthorization bool) string {
+	if needsReauthorization {
+		return "action--secondary"
+	}
+	return "action--primary"
 }
 
 var _ = templruntime.GeneratedTemplate

@@ -67,6 +67,12 @@ WHERE a.status = 'PUBLISHED' AND (a.expires_at IS NULL OR a.expires_at > now())
             OR EXISTS (SELECT 1 FROM event_team_audiences eta WHERE eta.event_id = e.id AND eta.team_id = m.team_id)
           )
         ))
+        OR (t.target_type = 'SESSION' AND EXISTS (
+          SELECT 1 FROM announcement_session_context sc
+          JOIN announcement_session_recipients sr ON sr.announcement_id = sc.announcement_id
+          WHERE sc.announcement_id = a.id AND sc.session_id = t.target_id
+            AND sr.subject_user_id = subject.id AND sr.membership_id = m.id
+        ))
         ))
     )
   )
@@ -224,6 +230,12 @@ WHERE a.id = $2
             OR EXISTS (SELECT 1 FROM event_audiences ea WHERE ea.event_id = e.id AND ea.programme_id = m.programme_id)
             OR EXISTS (SELECT 1 FROM event_team_audiences eta WHERE eta.event_id = e.id AND eta.team_id = m.team_id)
           )
+        ))
+        OR (t.target_type = 'SESSION' AND EXISTS (
+          SELECT 1 FROM announcement_session_context sc
+          JOIN announcement_session_recipients sr ON sr.announcement_id = sc.announcement_id
+          WHERE sc.announcement_id = a.id AND sc.session_id = t.target_id
+            AND sr.subject_user_id = subject.id AND sr.membership_id = m.id
         ))
         ))
     )
@@ -491,6 +503,12 @@ WHERE a.status = 'PUBLISHED' AND (a.expires_at IS NULL OR a.expires_at > now())
             OR EXISTS (SELECT 1 FROM event_audiences ea WHERE ea.event_id = e.id AND ea.programme_id = m.programme_id)
             OR EXISTS (SELECT 1 FROM event_team_audiences eta WHERE eta.event_id = e.id AND eta.team_id = m.team_id)
           )
+        ))
+        OR (t.target_type = 'SESSION' AND EXISTS (
+          SELECT 1 FROM announcement_session_context sc
+          JOIN announcement_session_recipients sr ON sr.announcement_id = sc.announcement_id
+          WHERE sc.announcement_id = a.id AND sc.session_id = t.target_id
+            AND sr.subject_user_id = subject.id AND sr.membership_id = m.id
         ))
         ))
     )

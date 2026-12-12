@@ -1,0 +1,98 @@
+package pages
+
+import (
+ "fmt"
+ "github.com/cfcoimbra/mycfc/ui/components"
+)
+
+type CoachAttendance struct { ID, Name, State string; Version int64 }
+
+type CoachSessionPage struct {
+ Meta components.PageMeta
+ Group, Week, Season, ReturnURL, RefreshURL, AttendanceURL, WeekURL, Publication, EditURL string
+ Revision int
+ PublicationUnavailable bool
+ Session StructuredTrainingSession
+ Attendance []CoachAttendance
+ AttendancePresent, AttendanceAbsent, AttendanceUnmarked int
+ AttendanceError string
+ Done bool
+ NotesEnabled bool
+ Note, NoteError string
+ NoteVersion int64
+ ComposeURL string
+ CSRFField templ.Component
+}
+
+// CoachSession shows only the base manager-scoped draft. Publication is a
+// separate week-level reviewed action; no athlete-specific snapshot is read.
+templ CoachSession(page CoachSessionPage) {
+ @components.Base(page.Meta, coachSessionContent(page))
+}
+
+templ coachSessionContent(page CoachSessionPage) {
+ <div class="task-route-page coach-surface">
+  @components.TaskRoute(components.TaskSurfaceConfig{Variant:"sheet", Enhanced:true, ID:"coach-session-task", TitleID:"coach-session-title", Eyebrow:"Sessão · " + page.Group, Title:page.Session.Title, Description:page.Week, ReturnURL:page.ReturnURL}) {
+   <div class="task-form coach-session">
+    <p class="record-meta">{ page.Group } · { page.Season } · { page.Week }</p>
+    if page.Session.Status == "CANCELLED" {
+     <p class="status-message status-message--warning" role="status">Sessão cancelada. Os registos anteriores permanecem para consulta.</p>
+    } else if page.Done {
+     <p class="status-message status-message--info" role="status">Realizado · tempo decorrido. Não confirma a presença nem os resultados dos atletas.</p>
+    }
+    if page.Session.Schedule.Unavailable {
+     <p class="status-message status-message--warning" role="status">Horário indisponível. Não foi assumida uma hora.</p>
+    }
+    <section class="coach-panel" aria-labelledby="coach-session-publication">
+     <h2 id="coach-session-publication">Publicação da semana</h2>
+     <p role="status">{ page.Publication }</p>
+     if !page.PublicationUnavailable && page.Revision > 0 {
+      <p class="record-meta">Última revisão publicada: { fmt.Sprintf("%d",page.Revision) }. A revisão publicada não é substituída pelas alterações em rascunho.</p>
+     } else if !page.PublicationUnavailable {
+      <p class="record-meta">Este rascunho ainda não é visível como prescrição aos atletas.</p>
+     }
+     <a href={ templ.SafeURL(page.WeekURL) }>Abrir semana e rever a publicação</a>
+    </section>
+    <section class="coach-panel" aria-labelledby="coach-session-content">
+     <h2 id="coach-session-content">Conteúdo base da sessão</h2>
+     <p class="record-meta">As instruções individuais publicadas não são apresentadas neste resumo.</p>
+     @StructuredWorkoutInstructions(page.Session)
+    </section>
+    if page.AttendanceURL != "" {
+     <a class="action action--secondary" href={ templ.SafeURL(page.AttendanceURL) }>Presenças · abrir registo separado</a>
+    }
+    if page.NotesEnabled {
+     <section class="coach-panel" id="coach-notes" aria-labelledby="coach-session-notes">
+      <h2 id="coach-session-notes">Nota privada do treinador</h2>
+      <p class="record-meta">Visível apenas a treinadores com acesso atual a este grupo. Não é publicada aos atletas nem aos responsáveis.</p>
+      if page.NoteError != "" {
+       <p class="status-message status-message--warning" role="alert">{ page.NoteError }</p>
+      }
+      <form class="task-form" method="post" action={ templ.SafeURL("/admin/treinos/estruturados/sessoes/"+page.Session.ID+"/nota") }>
+       @page.CSRFField
+       <input type="hidden" name="return_to" value={ page.ReturnURL }/>
+       <input type="hidden" name="version" value={ fmt.Sprintf("%d",page.NoteVersion) }/>
+       <label for="coach-session-note">Nota da sessão (opcional, até 2000 caracteres)</label>
+       <textarea id="coach-session-note" name="note" rows="4" maxlength="2000">{ page.Note }</textarea>
+       <button class="action action--secondary" type="submit">Guardar nota privada</button>
+      </form>
+     </section>
+    }
+    if page.ComposeURL != "" {
+     <section class="coach-panel" aria-labelledby="coach-session-announcement">
+      <h2 id="coach-session-announcement">Aviso ao grupo desta sessão</h2>
+      <p class="record-meta">Compor, rever atletas elegíveis nesta data e enviar expressamente na aplicação. Não é enviado automaticamente.</p>
+      <a class="action action--secondary" href={ templ.SafeURL(page.ComposeURL) }>Compor aviso da sessão</a>
+     </section>
+    }
+    <nav class="coach-actions" aria-label="Ações da sessão">
+     <a class="action action--secondary" href={ templ.SafeURL(page.RefreshURL) }>Atualizar</a>
+     if page.EditURL != "" {
+      <a class="action action--primary" href={ templ.SafeURL(page.EditURL) }>Alterar rascunho</a>
+     }
+     <a class="action action--quiet" href={ templ.SafeURL(page.ReturnURL) } data-task-close>Voltar à semana</a>
+    </nav>
+   </div>
+  }
+ </div>
+}

@@ -665,7 +665,7 @@ func structuredWorkoutTaskContent(page StructuredWorkoutTaskPage) templ.Componen
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\" data-task-form>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -884,7 +884,7 @@ func structuredWorkoutTaskContent(page StructuredWorkoutTaskPage) templ.Componen
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = components.TaskRoute(components.TaskSurfaceConfig{Variant: "modal", ID: "focused-workout-task", TitleID: "focused-workout-title", Eyebrow: "Treinos · " + page.GroupName + " · " + page.WeekTitle, Title: workoutHeading(page), Description: "Dia selecionado: " + page.Context.Day, ReturnURL: page.ReturnURL}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.TaskRoute(components.TaskSurfaceConfig{Variant: "sheet", Enhanced: true, ID: "focused-workout-task", TitleID: "focused-workout-title", Eyebrow: "Treinos · " + page.GroupName + " · " + page.WeekTitle, Title: workoutHeading(page), Description: "Dia selecionado: " + page.Context.Day, ReturnURL: page.ReturnURL}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2696,7 +2696,7 @@ func structuredWorkoutReview(page StructuredWorkoutTaskPage) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 171, "\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 171, "\" data-task-form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

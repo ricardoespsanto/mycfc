@@ -103,6 +103,7 @@ templ PhotoAlbumDetail(page PhotoAlbumDetailPage) { @components.Base(page.Meta, 
 templ photoAlbumDetailContent(page PhotoAlbumDetailPage) {
 	@components.PageHeader(photoAlbumArea(page.Management), page.Album.Title, page.Album.Audience, []components.PageAction{{Label: "Voltar aos álbuns", Href: photoAlbumIndexURL(page.Management), Variant: "secondary"}})
 	@components.StatusMessage(page.Conflict, "warning")
+	<p class="record-meta">{ photoAlbumStatusLabel(page.Album.Status) } · Criado em { page.Album.CreatedAt }</p>
 	<section class="module">
 		@components.SectionHeading("Álbum", "Ainda sem fotografias", "A estrutura privada está pronta. Os envios e a moderação chegam na próxima fase.")
 		if page.Album.Description != "" {

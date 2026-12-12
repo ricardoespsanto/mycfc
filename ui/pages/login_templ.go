@@ -69,7 +69,7 @@ func loginContent(page LoginPage) templ.Component {
 			templ_7745c5c3_Var2 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section class=\"auth-card auth-card--login\" aria-labelledby=\"login-title\"><p class=\"eyebrow\">Área reservada</p><h1 id=\"login-title\">Iniciar sessão</h1><p>Entre para acompanhar a vida do clube, os seus espaços e responsabilidades.</p>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section class=\"auth-card auth-card--login auth-card--entry\" aria-labelledby=\"login-title\"><p class=\"eyebrow\">Área reservada</p><h1 id=\"login-title\">Iniciar sessão</h1><p>Entre para acompanhar a vida do clube, os seus espaços e responsabilidades.</p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -192,7 +192,7 @@ func loginContent(page LoginPage) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</form><p class=\"auth-alternate\"><a href=\"/recuperar-palavra-passe\">Recuperar palavra-passe</a><br>Ainda não tem acesso? <a href=\"/registo\">Criar conta MyCFCoimbra</a></p></section>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</form><nav class=\"auth-alternate auth-entry-links\" aria-label=\"Outras opções de acesso\"><a href=\"/recuperar-palavra-passe\">Recuperar palavra-passe</a><p>Ainda não tem acesso? <a href=\"/registo\">Criar conta MyCFCoimbra</a></p></nav></section>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

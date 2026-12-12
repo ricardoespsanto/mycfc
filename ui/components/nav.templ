@@ -21,6 +21,13 @@ templ Navigation(currentPath string, groups []NavigationGroup) {
 	<nav aria-label="Navegação principal" class="site-nav">
 		for _, group := range groups {
 			if len(group.Items) > 0 {
+				if quietMemberNavigation(currentPath) && group.Label != "" && group.Label != "Atividade" {
+					<details class="site-nav__section site-nav__disclosure" open?={ navigationGroupCurrent(currentPath, group.Items) }><summary>{ group.Label }</summary><ul>
+						for _, item := range group.Items {
+							@navItem(currentPath, item)
+						}
+						</ul></details>
+				} else {
 				<div class="site-nav__section">
 				if group.Label != "" {
 					<p>{ group.Label }</p>
@@ -31,6 +38,7 @@ templ Navigation(currentPath string, groups []NavigationGroup) {
 					}
 				</ul>
 				</div>
+				}
 			}
 		}
 	</nav>
@@ -47,3 +55,8 @@ templ navItem(currentPath string, item NavigationItem) {
 }
 
 func navigationMatches(currentPath, itemPath string) bool { return currentPath == itemPath || (itemPath != "/today" && strings.HasPrefix(currentPath, itemPath+"/")) }
+func quietMemberNavigation(path string) bool { return path == "/today" || path == "/perfil" }
+func navigationGroupCurrent(path string, items []NavigationItem) bool {
+ for _, item := range items { if navigationMatches(path, item.Path) { return true } }
+ return false
+}

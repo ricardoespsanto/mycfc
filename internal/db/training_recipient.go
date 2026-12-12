@@ -24,11 +24,14 @@ const TrainingRecipientReaderGeneration int32 = 3
 type RecipientSchemaPhase string
 
 const (
-	RecipientReviewed77 RecipientSchemaPhase = "reviewed77"
-	RecipientReviewed78 RecipientSchemaPhase = "reviewed78"
-	RecipientReviewed79 RecipientSchemaPhase = "reviewed79"
-	RecipientReviewed80 RecipientSchemaPhase = "reviewed80"
-	RecipientFinal      RecipientSchemaPhase = "recipient-final"
+	RecipientReviewed77         RecipientSchemaPhase = "reviewed77"
+	RecipientReviewed78         RecipientSchemaPhase = "reviewed78"
+	RecipientReviewed79         RecipientSchemaPhase = "reviewed79"
+	RecipientReviewed80         RecipientSchemaPhase = "reviewed80"
+	RecipientPreAttendance      RecipientSchemaPhase = "pre-attendance"
+	RecipientPreCoachNotes      RecipientSchemaPhase = "pre-coach-notes"
+	RecipientPreSessionAudience RecipientSchemaPhase = "pre-session-audience"
+	RecipientFinal              RecipientSchemaPhase = "recipient-final"
 )
 
 type RecipientSchemaInspection struct {
@@ -57,16 +60,16 @@ func InspectTrainingRecipientParent(ctx context.Context, q TrainingScheduleQuery
 	if err := verifyTrainingScheduleAdmissionSchema(ctx, q, actualDigest); err != nil {
 		return result, err
 	}
-	if err := verifyTrainingRecipientCatalog(ctx, q, phase != RecipientFinal && phase != RecipientReviewed80, phase == RecipientReviewed79 || phase == RecipientReviewed80 || phase == RecipientFinal, phase == RecipientFinal); err != nil {
+	if err := verifyTrainingRecipientCatalog(ctx, q, phase != RecipientFinal && phase != RecipientPreSessionAudience && phase != RecipientPreCoachNotes && phase != RecipientPreAttendance && phase != RecipientReviewed80, phase == RecipientReviewed79 || phase == RecipientReviewed80 || phase == RecipientPreAttendance || phase == RecipientPreCoachNotes || phase == RecipientPreSessionAudience || phase == RecipientFinal, phase == RecipientPreAttendance || phase == RecipientPreCoachNotes || phase == RecipientPreSessionAudience || phase == RecipientFinal); err != nil {
 		return result, err
 	}
 	result.Phase = phase
-	if phase == RecipientReviewed79 || phase == RecipientReviewed80 || phase == RecipientFinal {
+	if phase == RecipientReviewed79 || phase == RecipientReviewed80 || phase == RecipientPreAttendance || phase == RecipientPreCoachNotes || phase == RecipientPreSessionAudience || phase == RecipientFinal {
 		state, err := TrainingScheduleStatus(ctx, q)
 		if err != nil {
 			return result, err
 		}
-		if phase == RecipientFinal {
+		if phase == RecipientPreAttendance || phase == RecipientPreCoachNotes || phase == RecipientPreSessionAudience || phase == RecipientFinal {
 			if state.SchemaContract != TrainingScheduleContractP {
 				return result, errors.New("training recipient final schedule phase mismatch")
 			}
@@ -84,6 +87,15 @@ func trainingRecipientInventory(digest string) ([]string, RecipientSchemaPhase) 
 	switch digest {
 	case releasecontract.NormalFinalDigest:
 		phase = RecipientFinal
+	case releasecontract.NormalPreSelfReportDigest:
+		phase = RecipientFinal
+	case releasecontract.NormalPreSessionAudienceDigest:
+		phase = RecipientPreSessionAudience
+	case releasecontract.NormalPreCoachNotesDigest:
+		phase = RecipientPreCoachNotes
+	case releasecontract.NormalPreAttendanceDigest:
+		phase = RecipientPreAttendance
+		excluded["202611130001_training_attendance"] = true
 	case releasecontract.NormalAuthoringParentDigest:
 		phase = RecipientReviewed80
 		excluded[TrainingPartialAuthoringMigration] = true
@@ -102,13 +114,25 @@ func trainingRecipientInventory(digest string) ([]string, RecipientSchemaPhase) 
 	default:
 		return nil, ""
 	}
-	if phase != RecipientFinal {
+	if phase != RecipientFinal && phase != RecipientPreSessionAudience {
+		excluded["202611130002_training_coach_notes"] = true
+	}
+	if phase != RecipientFinal && phase != RecipientPreSessionAudience && phase != RecipientPreCoachNotes {
+		excluded["202611130001_training_attendance"] = true
+	}
+	if phase != RecipientFinal && phase != RecipientPreSessionAudience && phase != RecipientPreCoachNotes && phase != RecipientPreAttendance {
 		excluded[TrainingPartialAuthoringMigration] = true
 		excluded[TrainingWorkoutGraphIntegrityMigration] = true
 		excluded[TrainingDatedPlacementsMigration] = true
 		excluded[TrainingRhythmReferencesMigration] = true
 	}
 	var inventory []string
+	if phase != RecipientFinal {
+		excluded["202611130003_announcement_session_audience"] = true
+	}
+	if digest != releasecontract.NormalFinalDigest {
+		excluded["202611140001_training_self_reports"] = true
+	}
 	for _, version := range EmbeddedMigrationInventory() {
 		if !excluded[version] {
 			inventory = append(inventory, version)

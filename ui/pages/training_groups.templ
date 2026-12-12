@@ -83,10 +83,7 @@ templ trainingGroupsContent(page TrainingGroupsPage) {
 			@components.RecordList("Grupos de treino") {
 				for _, group := range page.Groups {
 					@components.RecordItem(group.Name, group.URL, group.ScopeName) {
-						<div class="cluster">
-							<span class="record-meta">{ trainingGroupCount(group.MemberCount) }</span>
-							<a class="action action--quiet" href={ templ.SafeURL(group.URL) }>Abrir grupo</a>
-						</div>
+						<span class="record-meta">{ trainingGroupCount(group.MemberCount) } · { trainingGroupWeekStatus(group) }</span>
 						}
 					}
 			}
@@ -110,6 +107,13 @@ templ trainingGroupDetail(page TrainingGroupsPage) {
 	}
 	@components.StatusSummary("Contexto do grupo", []components.StatusItem{{Label: "Participação", Value: page.Group.ScopeName}, {Label: "Atletas", Value: fmt.Sprint(page.Group.MemberCount)}})
 	<p>O grupo organiza o treino. Não altera a participação nem o escalão dos atletas.</p>
+	<details class="module disclosure"><summary><span><strong>Mais tarefas deste grupo</strong><small>Adicionar atletas, consultar a lista ou alterar o nome.</small></span></summary><div class="disclosure__content"><nav class="cluster" aria-label="Tarefas do grupo">
+		if page.Group.MemberCount > 0 {
+			<a class="action action--secondary" href={ templ.SafeURL(page.AddURL) }>Adicionar atletas</a>
+		}
+		<a class="action action--quiet" href="#training-group-roster-title">Atletas do grupo</a>
+		<a class="action action--quiet" href={ templ.SafeURL(page.RenameURL) }>Alterar nome</a>
+	</nav></div></details>
 	<section class="module" aria-labelledby="training-group-roster-title">
 		<h2 id="training-group-roster-title">Atletas do grupo</h2>
 		<p>Adicionar atletas não publica instruções nem retira uma colocação noutro grupo.</p>
@@ -360,6 +364,7 @@ func trainingGroupDescribedBy(help, field string, errors validation.FieldErrors)
 }
 
 func trainingGroupCount(n int) string { if n == 1 { return "1 atleta" }; return fmt.Sprintf("%d atletas", n) }
+func trainingGroupWeekStatus(group TrainingGroupRow) string { if group.HasWeek { return "Semana disponível" }; return "Ainda sem semana" }
 
 func trainingGroupCollectionActions(page TrainingGroupsPage) []components.PageAction {
 	actions := []components.PageAction{}
@@ -370,9 +375,8 @@ func trainingGroupCollectionActions(page TrainingGroupsPage) []components.PageAc
 func trainingGroupDetailActions(page TrainingGroupsPage) []components.PageAction {
 	weekLabel := "Criar semana"
 	if page.Group.HasWeek { weekLabel = "Abrir semana" }
-	weekVariant, addVariant := "primary", "secondary"
-	if page.Group.MemberCount == 0 { weekVariant, addVariant = "secondary", "primary" }
-	return []components.PageAction{{Label: "Adicionar atletas", Href: page.AddURL, Variant: addVariant}, {Label: weekLabel, Href: page.PlannerURL, Variant: weekVariant}, {Label: "Atletas do grupo", Href: "#training-group-roster-title", Variant: "quiet"}, {Label: "Alterar nome", Href: page.RenameURL, Variant: "quiet"}}
+	if page.Group.MemberCount == 0 { return []components.PageAction{{Label: "Adicionar atletas", Href: page.AddURL, Variant: "primary"}, {Label: weekLabel, Href: page.PlannerURL, Variant: "quiet"}} }
+	return []components.PageAction{{Label: weekLabel, Href: page.PlannerURL, Variant: "primary"}}
 }
 
 func trainingGroupSearchSeasonKnown(page TrainingGroupsPage) bool {

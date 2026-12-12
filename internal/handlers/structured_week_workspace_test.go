@@ -63,6 +63,39 @@ func TestWeekWorkspaceUsesWholeWeekRawDatesAndActualIntervals(t *testing.T) {
 		t.Fatal("session filtering removed calendar work")
 	}
 }
+func TestWeekWorkspaceAdjacentWeeksKeepWeekdayAndGroupWithoutAssumingTime(t *testing.T) {
+	audience, group, week := workspaceFixture()
+	previous, next := uuid.NewString(), uuid.NewString()
+	audience.Weeks = append(audience.Weeks,
+		pages.StructuredTrainingWeek{ID: previous, Title: "Anterior", StartsOn: "2026-11-02"},
+		pages.StructuredTrainingWeek{ID: next, Title: "Seguinte", StartsOn: "2026-11-16"})
+	out := buildStructuredWeekWorkspace([]pages.StructuredTrainingAudience{audience}, nil, false, nil, CurrentUser{}, group, week, "", "2026-11-14", time.Date(2026, 11, 13, 0, 0, 0, 0, time.UTC))
+	for _, tc := range []struct{ raw, id, day string }{{out.PreviousURL, previous, "2026-11-07"}, {out.NextURL, next, "2026-11-21"}} {
+		u, err := url.Parse(tc.raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		q := u.Query()
+		if q.Get("group_id") != group || q.Get("week_id") != tc.id || q.Get("day") != tc.day || q.Get("session_id") != "" {
+			t.Fatalf("adjacent week lost same weekday or selected scope: %s", tc.raw)
+		}
+	}
+}
+
+func TestWeekWorkspaceNativeSelectorPreservesWeekdayWithoutCrossScope(t *testing.T) {
+	audience, group, week := workspaceFixture()
+	other := uuid.NewString()
+	audience.Weeks = append(audience.Weeks, pages.StructuredTrainingWeek{ID: other, StartsOn: "2026-11-16"})
+	if got := structuredWorkspaceWeekday([]pages.StructuredTrainingAudience{audience}, group, other, "5"); got != "2026-11-21" {
+		t.Fatalf("selected Saturday lost on week switch: %q", got)
+	}
+	for _, tc := range []struct{ group, week, hint string }{{"foreign", other, "5"}, {group, "foreign", "5"}, {group, week, "7"}, {group, week, "bad"}} {
+		if got := structuredWorkspaceWeekday([]pages.StructuredTrainingAudience{audience}, tc.group, tc.week, tc.hint); got != "" {
+			t.Fatalf("unscoped or invalid weekday accepted: %q", got)
+		}
+	}
+}
+
 func TestWeekWorkspaceDayDefaultsAndEmptyGroupDraft(t *testing.T) {
 	audience, group, week := workspaceFixture()
 	today, _ := time.Parse("2006-01-02", "2026-11-13")

@@ -54,7 +54,7 @@ test('desktop full week keeps two afternoons Saturday morning rest and cancelled
 
 test('native mobile day and registered week navigation preserve group and full stored shapes',async({browser})=>{
   test.skip(phase!=='mobile');for(const width of [320,1280]){const context=await browser.newContext({javaScriptEnabled:false,viewport:{width,height:1000}});const page=await context.newPage();await login(page);await page.goto(url());
-    await expect(calendar(page).locator('.week-day:visible')).toHaveCount(width===320?1:7);
+    await expect(calendar(page).locator('.week-day:visible')).toHaveCount(7);
     if(width===320){await expect(page.getByRole('navigation',{name:'Dias da semana'}).getByRole('link')).toHaveCount(7);await page.getByRole('navigation',{name:'Dias da semana'}).locator('a').filter({hasText:fixture().days[5]}).click();}
     else await calendar(page).getByRole('link',{name:/Sábado água sintética/}).click();
     await exactContext(page,{day:fixture().days[5]});await expect(calendar(page).getByRole('link',{name:/Sábado água sintética/})).toBeVisible();

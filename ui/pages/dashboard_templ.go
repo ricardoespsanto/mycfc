@@ -82,6 +82,18 @@ func dashboardContent(page DashboardPage) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
+		if page.ShowAgenda {
+			templ_7745c5c3_Err = Calendar(page.Agenda, "Eventos e treinos relevantes para o seu perfil.").Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		if !page.ShowAgenda && len(page.Sections) == 0 && page.EmptyText != "" {
+			templ_7745c5c3_Err = components.EmptyState("Sem atividade para apresentar", page.EmptyText).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
 		for _, section := range page.Sections {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section class=\"module\">")
 			if templ_7745c5c3_Err != nil {
@@ -128,12 +140,6 @@ func dashboardContent(page DashboardPage) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		if page.ShowAgenda {
-			templ_7745c5c3_Err = Calendar(page.Agenda, "Eventos e treinos relevantes para o seu perfil.").Render(ctx, templ_7745c5c3_Buffer)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-		}
 		return nil
 	})
 }
@@ -141,7 +147,7 @@ func dashboardContent(page DashboardPage) templ.Component {
 func dashboardSectionSummary(heading string) string {
 	switch heading {
 	case "Desempenho":
-		return "Métricas recentes para acompanhar a sua evolução."
+		return "Medições recentes registadas para a sua conta."
 	case "Treinos recentes":
 		return "Registos das sessões realizadas nos últimos 90 dias."
 	case "Notícias":
@@ -201,7 +207,7 @@ func Calendar(items []CalendarItem, intro string) templ.Component {
 				var templ_7745c5c3_Var5 templ.SafeURL
 				templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(item.URL))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/pages/dashboard.templ`, Line: 69, Col: 96}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/pages/dashboard.templ`, Line: 72, Col: 96}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 				if templ_7745c5c3_Err != nil {
@@ -214,7 +220,7 @@ func Calendar(items []CalendarItem, intro string) templ.Component {
 				var templ_7745c5c3_Var6 string
 				templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(item.Title)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/pages/dashboard.templ`, Line: 69, Col: 111}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/pages/dashboard.templ`, Line: 72, Col: 111}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 				if templ_7745c5c3_Err != nil {
@@ -227,7 +233,7 @@ func Calendar(items []CalendarItem, intro string) templ.Component {
 				var templ_7745c5c3_Var7 string
 				templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(item.Detail)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/pages/dashboard.templ`, Line: 69, Col: 158}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `ui/pages/dashboard.templ`, Line: 72, Col: 158}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 				if templ_7745c5c3_Err != nil {

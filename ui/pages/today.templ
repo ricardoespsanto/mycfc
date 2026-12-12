@@ -12,6 +12,7 @@ type TodayLeaderboard struct { Period string; Rows []TodayLeaderboardRow; Curren
 type TodayPage struct {
 	Meta components.PageMeta
 	Name string
+	OwnTrainingResponses bool
 	EventBasePath string
 	NextEvent *TodayEvent
 	Events []TodayEvent
@@ -19,20 +20,31 @@ type TodayPage struct {
 	Operations []TodayOperation
 	Shortcuts []TodayShortcut
 	Leaderboard TodayLeaderboard
+	LeaderboardOpen bool
 	Success string
 	ShowShortcuts bool
 	ProfileIncomplete bool
+	Coach CoachToday
 }
 
 templ Today(page TodayPage) { @components.Base(page.Meta, todayContent(page)) }
 
 templ todayContent(page TodayPage) {
-	<section class={ todayHeroClass(page) }><div><h1>Olá, { firstName(page.Name) }</h1><p>O que merece a sua atenção agora, reunido num só lugar.</p></div>
+	<div class="today-surface">
+	<section class={ todayHeroClass(page) }><div><h1>Olá, { firstName(page.Name) }</h1><p>O que merece a sua atenção agora, reunido num só lugar.</p>
+		<nav class="today-member-actions" aria-label="Ações pessoais">
+			if page.OwnTrainingResponses {
+				<a class="action action--primary" href="/treinos/presencas">As minhas respostas aos treinos</a>
+			}
+			<a class="action action--secondary" href="/perfil">O meu perfil</a>
+		</nav>
+	</div>
 		if page.NextEvent != nil {
 			<a class="today-next" href={ todayEventPath(page, page.NextEvent.ID) }><span>A seguir</span><strong>{ page.NextEvent.Title }</strong><small>{ page.NextEvent.When }</small></a>
 		}
 		</section>
 		@components.StatusMessage(page.Success, "success")
+		@coachToday(page.Coach)
 		if page.ProfileIncomplete {
 			<div class="callout callout--warning" role="status"><strong>Complete o seu perfil</strong><p>Falta indicar o contacto de emergência ou a declaração médica.</p><a href="/perfil">Abrir perfil</a></div>
 		}
@@ -56,7 +68,7 @@ templ todayContent(page TodayPage) {
 			</ul>
 		}
 		</section>
-		<section id="leaderboard" class="today-module today-module--leaderboard"><header><div><h2>Classificação do clube</h2></div></header>
+		<details id="leaderboard" class="today-module today-module--leaderboard" open?={ page.LeaderboardOpen }><summary>Classificação do clube</summary>
 			<nav class="leaderboard-tabs" aria-label="Período da classificação">
 				@leaderboardTab("week", "Semana", page.Leaderboard.Period)
 				@leaderboardTab("month", "Mês", page.Leaderboard.Period)
@@ -81,7 +93,7 @@ templ todayContent(page TodayPage) {
 					<p class="today-empty">Os seus totais estão privados e não entram na classificação.</p>
 				}
 			}
-		</section>
+		</details>
 	if len(page.Dependents) > 0 {
 		<section class="today-module"><header><div><h2>Menores a cargo</h2></div><a class="action action--quiet" href="/dashboard/guardian">Gerir</a></header><ul class="today-list">
 			for _, dependent := range page.Dependents {
@@ -103,12 +115,13 @@ templ todayContent(page TodayPage) {
 		</ul></section>
 	}
 		if page.ShowShortcuts {
-			<section class="today-module today-module--shortcuts"><header><div><h2>Continuar no MyCFCoimbra</h2></div></header><div class="today-shortcuts">
+			<details class="today-module today-module--shortcuts"><summary>Outras áreas do MyCFCoimbra</summary><div class="today-shortcuts">
 				for _, item := range page.Shortcuts {
 					<a href={ item.Path }><strong>{ item.Label }</strong><span>{ item.Detail }</span></a>
 				}
-			</div></section>
+			</div></details>
 		}
+	</div>
 	</div>
 }
 

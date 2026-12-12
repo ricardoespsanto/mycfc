@@ -58,13 +58,17 @@ templ newsContent(page NewsPage) {
 	<section class="module">
 		@components.SectionHeading("Publicação", "Notícias do clube", "Rascunhos e conteúdos publicados para os membros.")
 		if len(page.Items) == 0 {
-			@components.EmptyState("Ainda sem notícias", "Crie o primeiro rascunho para começar a preparar uma publicação.")
+			if page.PreviousURL != "" {
+				@components.EmptyState("Sem notícias nesta página", "Volte à página anterior para consultar os rascunhos e publicações disponíveis.")
+			} else {
+				@components.EmptyState("Ainda sem notícias", "Crie o primeiro rascunho para começar a preparar uma publicação.")
+			}
 		}
 		if len(page.Items) > 0 {
 			@components.RecordList("Notícias do clube") {
 				for _, item := range page.Items {
 					<li class="record-item">
-						<div class="record-item__copy"><h3>{ item.Title }</h3><p class="record-meta">{ item.PublishedAt }</p></div>
+						<div class="record-item__copy"><h3>{ item.Title }</h3><p class="record-meta">Publicação definida para { item.PublishedAt }</p></div>
 						if item.Published {
 							@components.Badge("Publicada", "success")
 							<div class="record-item__actions"><a class="action action--secondary" href={ newsStatusURL(item.ID, "expire") }>Expirar</a></div>

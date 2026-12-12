@@ -73,7 +73,13 @@ templ eventsContent(page EventsPage) {
         </nav>
     }
     if !page.Past {
-        @BasicCalendar(page.Calendar, "Calendário de eventos", "Vista mensal dos eventos carregados nesta página.")
+        if page.Management {
+            @BasicCalendar(page.Calendar, "Calendário de eventos", "Vista mensal dos eventos carregados nesta página.")
+        } else {
+            <details class="event-calendar-disclosure"><summary>Ver calendário · { page.Calendar.Label }</summary>
+                @BasicCalendar(page.Calendar, "Calendário de eventos", "Vista mensal dos eventos carregados nesta página.")
+            </details>
+        }
     }
     <section class="collection-view">
         @components.SectionHeading("Agenda", eventCollectionTitle(page.Past), eventCollectionDescription(page.Past)) {
@@ -89,7 +95,7 @@ templ eventsContent(page EventsPage) {
         if len(page.Events) > 0 {
             <ul class="record-list collection-list" aria-label={ eventCollectionTitle(page.Past) }>
                 for _, event := range page.Events {
-                    <li class="record-item"><div class="record-item__copy"><h3><a href={ eventPageURL(page, event.ID) }>{ event.Title }</a></h3><p class="record-meta">{ event.Type } · { event.When }{ event.Capacity }</p>
+                    <li class="record-item event-browse-card"><div class="record-item__copy"><h3><a href={ eventPageURL(page, event.ID) }>{ event.Title }</a></h3><p class="record-meta">{ event.Type } · { event.When }{ event.Capacity }</p>
 					if event.Cancelled && event.CancellationReason != "" {
 						<p>{ event.CancellationReason }</p>
 					}
@@ -100,7 +106,7 @@ templ eventsContent(page EventsPage) {
 if !page.Past {
 @components.Badge(event.Status, eventStatusTone(event.Status))
 }
-<a class="action action--quiet collection-open" href={ eventPageURL(page, event.ID) }>Abrir</a></li>
+</li>
                 }
             </ul>
         }
@@ -270,6 +276,7 @@ templ eventDetailContent(page EventDetailPage) {
                 }
             </strong><br/>{ eventSubjectLabel(page.SelectedSubject) }</p>
             if len(page.Subjects) > 1 {
+                <details class="event-subject-disclosure"><summary>Ver participação de outra pessoa</summary>
                 <form class="form-layout" method="get" action={ "/events/" + page.ID }>
                     if page.CollectionURL != "" {
                         <input type="hidden" name="view" value="past"/>
@@ -283,6 +290,7 @@ templ eventDetailContent(page EventDetailPage) {
                     </select>
                     @components.FormActions("") { <button class="action action--secondary" type="submit">Ver participação</button> }
                 </form>
+                </details>
             }
             if page.Past {
                 <p class="callout">Este evento terminou. Já não é possível alterar a resposta.</p>

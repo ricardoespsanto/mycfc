@@ -19,14 +19,20 @@ type MemberDetailPage struct { Meta components.PageMeta; Member MemberDetail; Se
 templ Members(page MembersPage) { @components.Base(page.Meta, membersContent(page)) }
 templ membersContent(page MembersPage) {
     <div class="collection-page">
-	    @components.PageHeader("Administração", "Membros", "Encontre uma pessoa, confirme o estado e atue sem sair do diretório.", []components.PageAction{{Label: "Criar conta", Href: memberMutationURL("/admin/membros/criar", page.ReturnURL), Variant: "primary", TaskID: "criar-conta"}})
+	    @components.PageHeader("Administração", "Membros", "Pesquise uma pessoa e abra o seu detalhe antes de atuar.", []components.PageAction{{Label: "Criar conta", Href: memberMutationURL("/admin/membros/criar", page.ReturnURL), Variant: "primary", TaskID: "criar-conta"}})
     @components.StatusMessage(page.Success, "success")
     <section class="collection-view" aria-labelledby="member-directory-title">
 		@components.CollectionToolbar(components.CollectionToolbarData{TitleID: "member-directory-title", Title: "Diretório de membros", Count: memberPageCount(len(page.Members)), ClearHref: memberClearHref(page.Search), ClearLabel: "Limpar pesquisa"}) {
 			<form class="search-form" role="search" method="get" action="/admin/membros"><label for="member-search">Pesquisar membros</label><div class="search-control"><input id="member-search" name="q" value={ page.Search } placeholder="Nome, email ou identificador"/><button class="action action--secondary" type="submit">Procurar</button></div></form>
 		}
         if len(page.Members) == 0 {
-            @components.EmptyState("Sem membros encontrados", "Altere a pesquisa ou crie uma nova conta.")
+            if page.Search != "" {
+                @components.EmptyState("Sem resultados nesta pesquisa", "Altere o nome, email ou identificador, ou limpe a pesquisa.")
+            } else if page.PreviousURL != "" {
+                @components.EmptyState("Sem membros nesta página", "Volte à página anterior do diretório.")
+            } else {
+                @components.EmptyState("Ainda sem membros no diretório", "Crie uma conta quando tiver os dados necessários.")
+            }
         }
         if len(page.Members) > 0 {
 			<p id="members-comparison-help" class="comparison-region-hint">A tabela pode ser percorrida horizontalmente para comparar todas as colunas.</p>
@@ -47,7 +53,7 @@ templ membersContent(page MembersPage) {
     </div>
 }
 templ memberTable(page MembersPage) {
-    <table class="data-table"><thead><tr><th scope="col">Membro</th><th scope="col">Tipo</th><th scope="col">Contacto ou acesso</th><th scope="col">Estado</th><th scope="col" aria-label="Ação"></th></tr></thead><tbody>
+    <table class="data-table"><thead><tr><th scope="col">Membro</th><th scope="col">Tipo</th><th scope="col">Contacto ou acesso</th><th scope="col">Estado</th></tr></thead><tbody>
     for _, member := range page.Members {
 		<tr id={ "member-" + member.ID }><th scope="row"><a href={ memberDetailURL(member.ID, page.ReturnURL) }>@components.PersonName(member.ID, member.Name)</a></th><td>
             if member.Dependent {
@@ -69,7 +75,7 @@ templ memberTable(page MembersPage) {
             } else {
                 @components.Badge("Desativada", "error")
             }
-        </td><td><a class="action action--quiet" href={ memberDetailURL(member.ID, page.ReturnURL) }>Abrir</a></td></tr>
+        </td></tr>
     }
     </tbody></table>
 }

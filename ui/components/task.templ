@@ -2,7 +2,7 @@ package components
 
 type TaskSurfaceConfig struct {
 	ID, TitleID, Eyebrow, Title, Description, Variant, URL, ReturnURL string
-	Open bool
+	Open, Enhanced bool
 }
 
 templ TaskDialog(config TaskSurfaceConfig) {
@@ -13,10 +13,18 @@ templ TaskDialog(config TaskSurfaceConfig) {
 }
 
 templ TaskRoute(config TaskSurfaceConfig) {
-	<section class={ taskRouteClass(config.Variant) } aria-labelledby={ config.TitleID }>
-		@taskHeader(config, false)
-		<div class="task-surface__body">{ children... }</div>
-	</section>
+	if config.Enhanced {
+		<dialog id={ config.ID } class={ taskSurfaceClass(config.Variant) + " task-surface--enhanced-route" } data-task-surface data-task-route-return={ config.ReturnURL } data-task-open-on-load aria-labelledby={ config.TitleID } open>
+			@taskHeader(config, false)
+			<div class="task-surface__body">{ children... }</div>
+		</dialog>
+		@DiscardConfirmation()
+	} else {
+		<section class={ taskRouteClass(config.Variant) } aria-labelledby={ config.TitleID }>
+			@taskHeader(config, false)
+			<div class="task-surface__body">{ children... }</div>
+		</section>
+	}
 }
 
 templ taskHeader(config TaskSurfaceConfig, modal bool) {
@@ -37,7 +45,7 @@ templ taskHeader(config TaskSurfaceConfig, modal bool) {
 		if modal {
 			<button class="action action--quiet task-surface__close" type="button" data-task-close>Fechar</button>
 		} else if config.ReturnURL != "" {
-			<a class="action action--quiet task-surface__close" href={ templ.SafeURL(config.ReturnURL) }>Fechar</a>
+			<a class="action action--quiet task-surface__close" href={ templ.SafeURL(config.ReturnURL) } data-task-close?={ config.Enhanced }>Fechar</a>
 		}
 	</header>
 }

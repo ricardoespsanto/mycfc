@@ -54,7 +54,7 @@ templ EquipmentEdit(page EquipmentEditPage) {
 }
 
 templ equipmentEditContent(page EquipmentEditPage) {
-	@components.PageHeader("Frota", "Editar equipamento", page.Form.AssetTag+" · "+page.Form.Name, []components.PageAction{{Label: "Voltar à frota", Href: page.ReturnURL, Variant: "secondary"}})
+	@components.PageHeader("Frota · Equipamentos", page.Form.AssetTag+" · "+page.Form.Name, "Editar equipamento e consultar o histórico deste item.", []components.PageAction{{Label: "Voltar à frota", Href: page.ReturnURL, Variant: "secondary"}})
 	@components.StatusMessage(page.Conflict, "error")
 	<section class="module">
 		@components.SectionHeading("Inventário", "Dados do equipamento", "Atualize a identificação, classificação e estado operacional.")

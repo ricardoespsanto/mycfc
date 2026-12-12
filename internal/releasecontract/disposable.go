@@ -24,10 +24,22 @@ const FinalDigest = "88bdc8ccf003c6a4994310c11e2d1c18ce5d4b212ccb6eff8113f8499b9
 const BaselineDigest = "fc8f9dbb96dcfd7f49aa81e562bf53684416a32282a26d4d9a9d329f20c14a1f"
 
 // NormalBaselineDigest is for corrected normal fresh/forward verification, not reset.
-const NormalBaselineDigest = "1f176bfd2274d786a575d236d5e4be109bba15b16ff0a2837dc3b6d830fcd06a"
+const NormalBaselineDigest = "4a40cef8e5e4a8074d5452154fc51172b87c49c8c9f287cfdc9f052e33008f68"
 
 // NormalFinalDigest is independent of the retired disposable FinalDigest pin.
-const NormalFinalDigest = "f5a62bd2101f4fde83044661c92626767563d523fbfffb5696f35dab2cc7e107"
+const NormalFinalDigest = "791bc9e3e6e7d0a30ae08983093d9bfdcb9c8616ba0de1af1524982a871db766"
+
+// Exact #415 inventory before optional self-report expansion.
+const NormalPreSelfReportDigest = "c1c4835438276da9fd7684e3e21aaa510abd0f0aa9f398c7623fd33e16520152"
+
+// Exact #413 inventory before contextual session-audience expansion.
+const NormalPreSessionAudienceDigest = "2b592f99e06f9541b644f446c3c6bda3f9e2514e0aa5f284901e34d8f485579e"
+
+// Exact #412 inventory admitted only for forward-only notes expansion.
+const NormalPreCoachNotesDigest = "639733c71bf642904fad2501dda6bb29e9b9409f654526ec473f231780c5462d"
+
+// Exact immediately preceding production inventory, accepted only for forward migration.
+const NormalPreAttendanceDigest = "f5a62bd2101f4fde83044661c92626767563d523fbfffb5696f35dab2cc7e107"
 
 // NormalAuthoringParentDigest identifies the exact closed C/recipient80 schema.
 const NormalAuthoringParentDigest = "c90c7f02fcc0859420133135bd4b12ea0a4aa27cfccdf150eaea08a9fb08c335"

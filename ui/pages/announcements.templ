@@ -77,13 +77,13 @@ templ announcementItems(page AnnouncementsPage) {
         if len(page.Items) > 0 {
             @components.RecordList("Avisos para si") {
                 for _, item := range page.Items {
-                    @components.RecordItem(item.Title, "/announcements/" + item.ID, item.PublishedAt) {
+                    <li class="record-item announcement-browse-card"><div class="record-item__copy"><h3><a href={ "/announcements/" + item.ID }>{ item.Title }</a></h3><p class="record-meta">Publicado em { item.PublishedAt }</p></div>
                         if item.Unread {
                             @components.Badge("Não lido", "selected")
                         } else {
                             @components.Badge("Lido", "success")
                         }
-                    }
+                    </li>
                 }
             }
         }
@@ -190,7 +190,8 @@ templ AnnouncementAuthoringForm(form AnnouncementForm) {
 }
 templ AnnouncementDetail(page AnnouncementDetailPage) { @components.Base(page.Meta, announcementDetailContent(page)) }
 templ announcementDetailContent(page AnnouncementDetailPage) {
-    @components.PageHeader("Aviso · " + page.PublishedAt, page.Title, page.Body, []components.PageAction{{Label: "Voltar ao início", Href: "/today", Variant: "quiet"}})
+    @components.PageHeader("Aviso · " + page.PublishedAt, page.Title, "Comunicado publicado para os seus públicos autorizados.", []components.PageAction{{Label: "Voltar ao início", Href: "/today", Variant: "quiet"}})
+    <section class="module announcement-detail-body" aria-label="Mensagem do aviso"><p>{ page.Body }</p></section>
     if page.DocumentURL != "" {
         <section class="module">
             @components.SectionHeading("Referência", "Documento oficial", "Fonte: " + page.DocumentSource + " · Revisto em: " + page.DocumentReviewedOn) {

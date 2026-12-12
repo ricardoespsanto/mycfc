@@ -23,7 +23,7 @@ templ fleetReportContent(page FleetReportPage) {
 		@components.PageHeader("Atividade", "Frota", "Consulte as avarias conhecidas e comunique novos problemas no equipamento do clube.", []components.PageAction{{Label: "Reportar avaria", Href: "#repair-form", Variant: "primary", TaskID: "repair-form"}})
 		<section class="collection-view">
 			@components.SectionHeading("Em acompanhamento", "Avarias abertas", "Consulte os problemas já reportados antes de comunicar uma nova avaria.") {
-				<span class="collection-count">{ len(page.OpenRepairs) } abertas</span>
+				<span class="collection-count">{ len(page.OpenRepairs) } nesta lista</span>
 			}
 			if len(page.OpenRepairs) == 0 {
 				@components.EmptyState("Sem avarias abertas", "Não existem problemas pendentes ou em análise.")
@@ -34,7 +34,7 @@ templ fleetReportContent(page FleetReportPage) {
 		<section class="collection-view">
 			@components.SectionHeading("Últimos 30 dias", "Avarias resolvidas recentemente", "Problemas concluídos que podem ajudar a confirmar o estado do equipamento.")
 			if len(page.ResolvedRepairs) == 0 {
-				@components.EmptyState("Sem resoluções recentes", "As avarias resolvidas nos últimos 30 dias aparecem aqui.")
+				@components.EmptyState("Sem resoluções nesta lista", "As avarias resolvidas nos últimos 30 dias aparecem aqui, quando incluídas nesta consulta.")
 			} else {
 				@fleetRepairSummaries(page.ResolvedRepairs, "Avarias resolvidas recentemente")
 			}
@@ -47,7 +47,7 @@ templ fleetRepairSummaries(repairs []FleetRepairSummary, label string) {
 	<ul class="record-list collection-list" aria-label={ label }>
 		for _, repair := range repairs {
 			<li class="record-item record-item--stacked" data-open-repair-equipment?={ repair.Status != "Resolvido" } data-equipment-id={ repair.EquipmentID }>
-				<div class="record-item__copy"><h3>{ repair.Equipment }</h3><p>{ repair.Description }</p><p class="record-meta">
+				<div class="record-item__copy"><h3>{ repair.Equipment }</h3><p class="record-meta">
 						if repair.ReportedByUser {
 							<strong>Reportada por si</strong> <span aria-hidden="true">·</span>
 						}
@@ -55,7 +55,7 @@ templ fleetRepairSummaries(repairs []FleetRepairSummary, label string) {
 						if repair.ResolvedAt != "" {
 							<span aria-hidden="true">·</span> <span>Resolvida em { repair.ResolvedAt }</span>
 						}
-				</p></div>
+				</p><p>{ repair.Description }</p></div>
 				@components.Badge(fleetStatusLabel(repair.Status), fleetStatusTone(repair.Status))
 			</li>
 		}

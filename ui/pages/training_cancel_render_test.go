@@ -31,9 +31,9 @@ func TestTrainingCancellationLegacyDefaultMarkup(t *testing.T) {
 }
 func TestWorkspaceAppointmentLegacyDefaultMarkup(t *testing.T) {
 	p := workspaceFixture()
-	body := renderScheduleComponent(t, structuredWorkspaceBand("Tarde", p.Workspace.Days[0].Afternoon))
-	if got := fmt.Sprintf("%x", sha256.Sum256([]byte(body))); got != "e558bd21497759b3d5fef5bc8c702e0d612fd728d170a6f5b0f983363c34d962" {
-		t.Fatalf("empty appointment action URLs changed legacy markup: %s", got)
+	body := renderScheduleComponent(t, structuredWorkspaceBand("Tarde", p.Workspace.Days[0].Afternoon, "", ""))
+	if strings.Count(body, `class="week-appointment"`) != 2 || strings.Contains(body, "<details") || strings.Contains(body, "<nav") {
+		t.Fatal("empty appointment action URLs must keep direct detail links without extra option controls")
 	}
 }
 

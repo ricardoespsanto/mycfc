@@ -494,7 +494,7 @@ templ StructuredWorkoutTask(page StructuredWorkoutTaskPage) {
 
 templ structuredWorkoutTaskContent(page StructuredWorkoutTaskPage) {
 	<div class="task-route-page">
-		@components.TaskRoute(components.TaskSurfaceConfig{Variant: "modal", ID: "focused-workout-task", TitleID: "focused-workout-title", Eyebrow: "Treinos · " + page.GroupName + " · " + page.WeekTitle, Title: workoutHeading(page), Description: "Dia selecionado: " + page.Context.Day, ReturnURL: page.ReturnURL}) {
+		@components.TaskRoute(components.TaskSurfaceConfig{Variant: "sheet", Enhanced: true, ID: "focused-workout-task", TitleID: "focused-workout-title", Eyebrow: "Treinos · " + page.GroupName + " · " + page.WeekTitle, Title: workoutHeading(page), Description: "Dia selecionado: " + page.Context.Day, ReturnURL: page.ReturnURL}) {
 			<div class="task-form">
 				if page.ReadOnly || !workoutTopologyValid(page) {
 					<section role="status">
@@ -516,7 +516,7 @@ templ structuredWorkoutTaskContent(page StructuredWorkoutTaskPage) {
 					if page.Message!="" {
 						<section class="task-conflict" role="alert" tabindex="-1" autofocus?={ len(workoutErrorKeys(page)) == 0 }><p>{ page.Message }</p></section>
 					}
-					<form class="form-layout" method="post" action={ templ.SafeURL(page.DraftURL) }>
+					<form class="form-layout" method="post" action={ templ.SafeURL(page.DraftURL) } data-task-form>
 						@page.CSRFField
 						@structuredWorkoutHidden(workoutIdentityFields(page))
 						@structuredWorkoutPriorProof(page)
@@ -891,7 +891,7 @@ templ structuredWorkoutReview(page StructuredWorkoutTaskPage) {
 		@structuredWorkoutErrors(page)
 		if page.Preview!=nil {
 			@page.Preview
-			<form class="form-layout" method="post" action={ templ.SafeURL(page.DraftURL) }>
+			<form class="form-layout" method="post" action={ templ.SafeURL(page.DraftURL) } data-task-form>
 				@page.CSRFField
 				@structuredWorkoutHidden(workoutAllFields(page))
 				@structuredWorkoutPriorProof(page)

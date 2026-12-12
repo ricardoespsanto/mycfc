@@ -69,6 +69,9 @@ func TestReuseNativeEditorScopeAndMappingRetention(t *testing.T) {
 	p.Values.Set("prior_proposal", "untrusted-recursion")
 	p.Values.Set("unexpected.private", "never-render")
 	body := renderReuse(t, p)
+	if !strings.Contains(body, `task-surface--enhanced-route`) || !strings.Contains(body, `data-task-open-on-load`) || !strings.Contains(body, `data-task-close`) || !strings.Contains(body, `data-task-form`) || !strings.Contains(body, `name="_csrf"`) || !strings.Contains(body, `method="post"`) {
+		t.Fatal("reuse sheet must retain native draft POST, CSRF, return link and enhancement hook")
+	}
 	for name, want := range map[string]string{"source_kind": "SESSION", "source_plan_id": "source-plan", "source_session_id": "source-session", "mapping_order": "m_1", "prior_proposal": p.ProposalJSON, "prior_review_token": p.ReviewToken, "mappings[m_1].start_time": "16:00:30.100", "planned_load_percentage": "3e!&\""} {
 		assertWorkoutValue(t, body, name, want)
 	}

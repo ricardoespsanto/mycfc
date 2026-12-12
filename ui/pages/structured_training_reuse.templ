@@ -226,7 +226,7 @@ templ StructuredReuseTask(page StructuredReuseTaskPage) {
 
 templ structuredReuseContent(page StructuredReuseTaskPage) {
 	<div class="task-route-page">
-		@components.TaskRoute(components.TaskSurfaceConfig{Variant: "modal", ID: "structured-reuse-task", TitleID: "structured-reuse-title", Eyebrow: "Planeamento · Reutilizar", Title: reuseTitle(page), ReturnURL: page.ReturnURL}) {
+		@components.TaskRoute(components.TaskSurfaceConfig{Variant: "sheet", Enhanced: true, ID: "structured-reuse-task", TitleID: "structured-reuse-title", Eyebrow: "Planeamento · Reutilizar", Title: reuseTitle(page), ReturnURL: page.ReturnURL}) {
 			<div class="task-form">
 				if page.Unknown {
 					<section role="alert" tabindex="-1" autofocus>
@@ -264,7 +264,7 @@ templ structuredReuseContent(page StructuredReuseTaskPage) {
 						<p>Estas são as instruções de base, antes de adaptações individuais. A confirmação cria uma cópia independente em rascunho; não publica para os atletas.</p>
 						@structuredReusePreviews(page)
 						if page.DraftURL!="" {
-							<form method="post" action={ templ.SafeURL(page.DraftURL) } class="form-layout">
+							<form method="post" action={ templ.SafeURL(page.DraftURL) } class="form-layout" data-task-form>
 								@structuredReuseCSRF(page)
 								@structuredWorkoutHidden(reuseHidden(page))
 								@structuredReuseProof(page)
@@ -285,7 +285,7 @@ templ structuredReuseContent(page StructuredReuseTaskPage) {
 						}
 						@structuredReuseRecovery(page, false)
 					} else if page.DraftURL!="" {
-						<form method="post" action={ templ.SafeURL(page.DraftURL) } class="form-layout">
+						<form method="post" action={ templ.SafeURL(page.DraftURL) } class="form-layout" data-task-form>
 							@structuredReuseCSRF(page)
 							@structuredWorkoutHidden(reuseSourceFields(page))
 							@structuredReuseProof(page)

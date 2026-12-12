@@ -1,0 +1,123 @@
+package pages
+
+import (
+ "fmt"
+ "github.com/cfcoimbra/mycfc/ui/components"
+)
+
+type AthleteSelfReportSession struct {
+ ID,Title,On,Intention,Actual string
+ IntentionVersion,ActualVersion int64
+ CanIntend,CanReport bool
+}
+type AthleteSelfReportsPage struct {
+ Meta components.PageMeta
+ CSRFField templ.Component
+ Sessions []AthleteSelfReportSession
+ Error string
+}
+
+templ AthleteSelfReports(page AthleteSelfReportsPage) {
+ @components.Base(page.Meta, athleteSelfReportsContent(page))
+}
+templ athleteSelfReportsContent(page AthleteSelfReportsPage) {
+ <div class="coach-surface self-report-surface" aria-labelledby="self-reports-title">
+  <p class="eyebrow">Atividade · Treinos</p>
+  <h1 id="self-reports-title">As minhas respostas aos treinos</h1>
+  <p>Responder é opcional. Antes do treino indica apenas a sua intenção; depois, o que aconteceu. Sem resposta significa desconhecido, não ausência. O registo do treinador é separado.</p>
+  if page.Error!="" {
+   <p class="status-message status-message--warning" role="alert">{ page.Error }</p>
+  }
+  if len(page.Sessions)==0 {
+   <p>Não há sessões publicadas elegíveis para responder.</p>
+  }
+  if len(page.Sessions)>0 {
+   if selfReportHasPhase(page.Sessions, true) {
+    <section aria-labelledby="self-reports-before">
+    <h2 id="self-reports-before">Antes do treino</h2>
+    <p class="record-meta">A intenção não confirma presença.</p>
+    for _,session:=range page.Sessions {
+     if session.CanIntend {
+      @selfReportSessionCard(page, session)
+     }
+    }
+    </section>
+   }
+   if selfReportHasPhase(page.Sessions, false) {
+    <section aria-labelledby="self-reports-after">
+    <h2 id="self-reports-after">Depois do treino</h2>
+    <p class="record-meta">O seu relato não altera o registo do treinador.</p>
+    for _,session:=range page.Sessions {
+     if session.CanReport {
+      @selfReportSessionCard(page, session)
+     }
+    }
+    </section>
+   }
+   if selfReportHasUnavailable(page.Sessions) {
+    <details class="self-report-secondary" open?={ page.Error != "" }><summary>Sessões sem resposta disponível</summary>
+     for _,session:=range page.Sessions {
+      if !session.CanIntend && !session.CanReport {
+       @selfReportSessionCard(page, session)
+      }
+     }
+    </details>
+   }
+  }
+  <nav class="self-report-secondary-links" aria-label="Voltar"><a href="/today">Voltar a Hoje</a> · <a href="/treinos/estruturados">Ver treinos publicados</a></nav>
+ </div>
+}
+func selfReportHasPhase(sessions []AthleteSelfReportSession, before bool) bool {
+ for _, session := range sessions {
+  if before && session.CanIntend || !before && session.CanReport { return true }
+ }
+ return false
+}
+func selfReportHasUnavailable(sessions []AthleteSelfReportSession) bool {
+ for _, session := range sessions { if !session.CanIntend && !session.CanReport { return true } }
+ return false
+}
+templ selfReportSessionCard(page AthleteSelfReportsPage, session AthleteSelfReportSession) {
+ <article class="coach-panel self-report-card" id={ "session-"+session.ID } aria-labelledby={ "self-report-"+session.ID }>
+  <h3 id={ "self-report-"+session.ID }>{ session.Title }</h3>
+  <p class="record-meta">{ session.On }</p>
+  <p>Intenção: <strong>{ selfReportIntentionLabel(session.Intention) }</strong> · Presença comunicada por si: <strong>{ selfReportActualLabel(session.Actual) }</strong></p>
+  if session.CanIntend {
+   <form class="task-form" method="post" action={ templ.SafeURL("/treinos/presencas/"+session.ID) }>
+    @page.CSRFField
+    <input type="hidden" name="kind" value="INTENTION"/>
+    <input type="hidden" name="version" value={ fmt.Sprintf("%d",session.IntentionVersion) }/>
+    <label for={ "intention-"+session.ID }>Antes do treino · intenção (opcional)</label>
+    <select id={ "intention-"+session.ID } name="state">
+     <option value="" selected?={ session.Intention=="" }>Sem resposta</option>
+     <option value="GOING" selected?={ session.Intention=="GOING" }>Vou</option>
+     <option value="NOT_GOING" selected?={ session.Intention=="NOT_GOING" }>Não vou</option>
+    </select>
+    <button class="action action--primary" type="submit">Guardar intenção</button>
+   </form>
+  }
+  if session.CanReport {
+   <form class="task-form" method="post" action={ templ.SafeURL("/treinos/presencas/"+session.ID) }>
+    @page.CSRFField
+    <input type="hidden" name="kind" value="ACTUAL"/>
+    <input type="hidden" name="version" value={ fmt.Sprintf("%d",session.ActualVersion) }/>
+    <label for={ "actual-"+session.ID }>Depois do treino · relato (opcional)</label>
+    <select id={ "actual-"+session.ID } name="state">
+     <option value="" selected?={ session.Actual=="" }>Sem resposta</option>
+     <option value="ATTENDED" selected?={ session.Actual=="ATTENDED" }>Estive presente</option>
+     <option value="NOT_ATTENDED" selected?={ session.Actual=="NOT_ATTENDED" }>Não estive presente</option>
+    </select>
+    <button class="action action--primary" type="submit">Guardar relato</button>
+   </form>
+  }
+  if !session.CanIntend && !session.CanReport {
+   <p class="record-meta">Não há resposta disponível neste momento para o estado ou horário desta sessão.</p>
+  }
+ </article>
+}
+func selfReportIntentionLabel(state string) string {
+ switch state {case "GOING":return "Vou";case "NOT_GOING":return "Não vou";default:return "Sem resposta"}
+}
+func selfReportActualLabel(state string) string {
+ switch state {case "ATTENDED":return "Estive presente";case "NOT_ATTENDED":return "Não estive presente";default:return "Sem resposta"}
+}

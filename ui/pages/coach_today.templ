@@ -1,0 +1,87 @@
+package pages
+
+// CoachToday is additive: shared Hoje, guardian and account tasks stay below.
+type CoachToday struct {
+	Enabled, Failed bool
+	Groups          []CoachTodayGroup
+	Sessions        []CoachTodayCard
+	Attention       []CoachTodayCard
+}
+type CoachTodayGroup struct {
+	Name, URL, NewURL, ReuseURL string
+	Days []CoachTodayDay
+}
+type CoachTodayDay struct { Label, Date, URL string; Today bool }
+type CoachTodayCard struct { Title, Group, When, URL, State, Detail string; Done bool }
+
+templ coachToday(page CoachToday) {
+	if page.Enabled {
+		<section class="coach-surface" aria-labelledby="coach-today-title">
+			<header class="coach-heading">
+				<div><p class="coach-eyebrow">Treinador · Hoje</p><h2 id="coach-today-title">O seu dia de treinador</h2><p>Treinos da sua responsabilidade e planeamento por publicar.</p></div>
+				<a class="action action--primary" href="/admin/treinos/estruturados/grupos">Planeamento</a>
+			</header>
+			if page.Failed {
+				<div class="coach-notice" role="status"><strong>Planeamento temporariamente indisponível</strong><p>Não foi possível consultar os seus treinos. Não apresentamos esta falha como uma lista vazia.</p><a href="/today">Tentar novamente</a></div>
+			} else {
+				<div class="coach-layout">
+					<section class="coach-panel" aria-labelledby="coach-sessions-title">
+						<h3 id="coach-sessions-title">Treinos de hoje</h3>
+						if len(page.Sessions) == 0 {
+							<p>Não há treinos agendados para hoje no seu âmbito.</p>
+						}
+						if len(page.Sessions) > 0 {
+							<ul class="coach-cards">
+								for _, session := range page.Sessions {
+									<li><a href={ templ.SafeURL(session.URL) }><strong>{ session.Title }</strong><span>{ session.Group } · { session.When }</span><small>{ session.State }</small>
+                                            if session.Done {
+                                                <small>Realizado · tempo decorrido</small>
+                                            }
+                                        </a></li>
+								}
+							</ul>
+						}
+					</section>
+					<section class="coach-panel" aria-labelledby="coach-attention-title">
+						<h3 id="coach-attention-title">A rever antes de publicar</h3>
+						if len(page.Attention) == 0 {
+							<p>Sem rascunhos pendentes nas semanas apresentadas.</p>
+						}
+						if len(page.Attention) > 0 {
+							<ul class="coach-cards">
+								for _, card := range page.Attention {
+									<li><a href={ templ.SafeURL(card.URL) }><strong>{ card.Title }</strong><span>{ card.Group } · { card.State }</span><small>{ card.Detail }</small></a></li>
+								}
+							</ul>
+						}
+					</section>
+				</div>
+				<section class="coach-panel" aria-labelledby="coach-groups-title">
+					<h3 id="coach-groups-title">Ir para a semana</h3>
+					if len(page.Groups) == 0 {
+						<p>Ainda não existem grupos de treino no seu âmbito. <a href="/admin/treinos/estruturados/grupos">Abrir grupos de treino</a>.</p>
+					}
+					for _, group := range page.Groups {
+						<div class="coach-group"><h4><a href={ templ.SafeURL(group.URL) }>{ group.Name }</a></h4>
+							if len(group.Days) > 0 {
+								<nav class="coach-days" aria-label={ "Dias da semana · " + group.Name }>
+									for _, day := range group.Days {
+										<a href={ templ.SafeURL(day.URL) } aria-current={ coachDayCurrent(day.Today) }><span>{ day.Label }</span><small>{ day.Date }</small></a>
+									}
+								</nav>
+							}
+							<nav class="coach-actions" aria-label={ "Planeamento · " + group.Name }>
+								if group.NewURL != "" {
+									<a class="action action--primary" href={ templ.SafeURL(group.NewURL) }>Novo treino</a>
+									<a class="action action--secondary" href={ templ.SafeURL(group.ReuseURL) }>Reutilizar</a>
+								} else {
+									<a class="action action--secondary" href={ templ.SafeURL(group.URL) }>Criar semana</a>
+								}
+							</nav></div>
+					}
+				</section>
+			}
+		</section>
+	}
+}
+func coachDayCurrent(today bool) string { if today { return "date" }; return "" }

@@ -1,0 +1,52 @@
+package pages
+
+import (
+ "fmt"
+ "github.com/cfcoimbra/mycfc/ui/components"
+)
+
+// Attendance is a separate coach task; an unmarked athlete is not absent.
+templ CoachAttendanceScreen(page CoachSessionPage) {
+ @components.Base(page.Meta, coachAttendanceContent(page))
+}
+
+templ coachAttendanceContent(page CoachSessionPage) {
+ <div class="task-route-page coach-surface">
+  @components.TaskRoute(components.TaskSurfaceConfig{Variant:"sheet", Enhanced:true, ID:"coach-attendance-task", TitleID:"coach-attendance-title", Eyebrow:"Presenças · " + page.Group, Title:page.Session.Title, Description:page.Week, ReturnURL:page.RefreshURL}) {
+   <div class="task-form coach-session">
+    <p class="record-meta">{ page.Group } · { page.Week } · { page.Session.StartsOn }</p>
+    <p>Registo do treinador para atletas elegíveis na data da sessão. Uma resposta do atleta não substitui este registo.</p>
+    <section class="coach-panel" id="presencas" aria-labelledby="coach-session-attendance">
+     <h2 id="coach-session-attendance">Presenças</h2>
+     if page.AttendanceError != "" {
+      <p class="status-message status-message--warning" role="alert">{ page.AttendanceError }</p>
+     }
+     <p class="record-meta">Elegíveis: { fmt.Sprintf("%d",len(page.Attendance)) } · Presentes: { fmt.Sprintf("%d",page.AttendancePresent) } · Ausentes: { fmt.Sprintf("%d",page.AttendanceAbsent) } · Por marcar: { fmt.Sprintf("%d",page.AttendanceUnmarked) }. Por marcar não significa ausência.</p>
+     if len(page.Attendance)==0 {
+      <p>Não há atletas elegíveis para registar nesta data.</p>
+     }
+     for _, athlete := range page.Attendance {
+      <form class="coach-attendance-form" method="post" action={ templ.SafeURL("/admin/treinos/estruturados/sessoes/"+page.Session.ID+"/presencas") }>
+       @page.CSRFField
+       <input type="hidden" name="membership_id" value={ athlete.ID }/>
+       <input type="hidden" name="version" value={ fmt.Sprintf("%d",athlete.Version) }/>
+       <input type="hidden" name="return_to" value={ page.ReturnURL }/>
+       <label for={ "attendance-"+athlete.ID }>{ athlete.Name }</label>
+       if page.Session.Status == "ACTIVE" {
+        <select id={ "attendance-"+athlete.ID } name="state">
+         <option value="UNMARKED" selected?={ athlete.State=="UNMARKED" }>Por marcar</option>
+         <option value="PRESENT" selected?={ athlete.State=="PRESENT" }>Presente</option>
+         <option value="ABSENT" selected?={ athlete.State=="ABSENT" }>Ausente</option>
+        </select>
+        <button class="action action--secondary" type="submit">Guardar presença de { athlete.Name }</button>
+       } else {
+        <span>{ athlete.State }</span>
+       }
+      </form>
+     }
+    </section>
+    <a class="action action--quiet" href={ templ.SafeURL(page.RefreshURL) }>Voltar à sessão</a>
+   </div>
+  }
+ </div>
+}

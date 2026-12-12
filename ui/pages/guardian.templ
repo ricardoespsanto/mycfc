@@ -67,6 +67,7 @@ templ GuardianContent(page GuardianPage) {
 				@components.EmptyState("Ainda sem representações verificadas", "Os dados de um menor só ficam disponíveis depois da verificação pelo clube.")
 			}
 				if len(page.Dependents) > 0 {
+					<p><a href="/treinos/estruturados">Consultar planeamento publicado dos menores a cargo</a></p>
 					@components.RecordList("Dependentes associados") {
 						for _, dependent := range page.Dependents {
 							<li class="record-item"><div class="record-item__copy"><h3><a href={ "/perfil/dependentes/"+dependent.ID }>@components.PersonName(dependent.ID, dependent.Name)</a></h3><p class="record-meta">{ dependent.Detail }</p>

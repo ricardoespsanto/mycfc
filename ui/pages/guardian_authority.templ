@@ -121,17 +121,6 @@ templ GuardianAuthorityDetail(page GuardianAuthorityDetailPage) {
 templ guardianAuthorityDetailContent(page GuardianAuthorityDetailPage) {
 	<div class="task-route-page">
 	@components.TaskRoute(components.TaskSurfaceConfig{ID: "guardian-authority-review", TitleID: "guardian-authority-review-title", Eyebrow: "Família", Title: "Verificar representação", Description: "Registe apenas metadados previstos na política. Não carregue documentos nem escreva dados pessoais em campos livres.", ReturnURL: "/admin/representacoes"}) {
-		<section class="module" aria-labelledby="guardian-authority-summary-title">
-			<h2 id="guardian-authority-summary-title">Resumo do pedido</h2>
-			<dl><dt>Referência</dt><dd>{ page.Reference }</dd><dt>Adulto requerente</dt><dd>{ page.GuardianName }</dd><dt>{ page.SubjectLabel }</dt><dd>{ page.SubjectName }</dd><dt>Data de nascimento indicada</dt><dd>{ page.DateOfBirth }</dd><dt>Estado</dt><dd>{ page.Status }</dd>
-			if page.Expiry != "" {
-				<dt>Validade atual</dt><dd>{ page.Expiry }</dd>
-			}
-			if page.RenewalStatus == "SUBMITTED" {
-				<dt>Renovação</dt><dd>Enviada para revisão · { guardianRenewalResponseLabel(page.RenewalResponse) }</dd>
-			}
-			</dl>
-		</section>
 		if page.SelfConflict {
 			@components.StatusMessage("Não pode decidir uma representação em que exista envolvimento pessoal ou familiar. Encaminhe-a para outra pessoa administradora.", "error")
 		}
@@ -141,6 +130,17 @@ templ guardianAuthorityDetailContent(page GuardianAuthorityDetailPage) {
 		if page.ReadOnlyMessage != "" {
 			@components.StatusMessage(page.ReadOnlyMessage, "info")
 		}
+		<section class="module" aria-labelledby="guardian-authority-summary-title">
+			<h2 id="guardian-authority-summary-title">Pessoa e estado do pedido</h2>
+			<dl><dt>Referência</dt><dd>{ page.Reference }</dd><dt>Adulto requerente</dt><dd>{ page.GuardianName }</dd><dt>{ page.SubjectLabel }</dt><dd>{ page.SubjectName }</dd><dt>Data de nascimento indicada</dt><dd>{ page.DateOfBirth }</dd><dt>Estado</dt><dd>{ page.Status }</dd>
+			if page.Expiry != "" {
+				<dt>Validade atual</dt><dd>{ page.Expiry }</dd>
+			}
+			if page.RenewalStatus == "SUBMITTED" {
+				<dt>Renovação</dt><dd>Enviada para revisão · { guardianRenewalResponseLabel(page.RenewalResponse) }</dd>
+			}
+			</dl>
+		</section>
 		if page.CanDecide {
 			@components.ErrorSummary(components.FieldErrorsFor(map[string]string(page.Errors), []components.FieldErrorRef{{Key: "form", Field: "guardian-authority-decisions"}, {Key: "evidence_category", Field: "guardian-authority-decisions"}, {Key: "reason_code", Field: "guardian-authority-decisions"}, {Key: "password", Field: "guardian-authority-decisions"}, {Key: "confirmation", Field: "guardian-authority-decisions"}}))
 			<section id="guardian-authority-decisions" class="module" aria-labelledby="guardian-authority-decisions-title">

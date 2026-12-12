@@ -57,18 +57,22 @@ templ fleetContent(page FleetPage) {
 			<li><strong>{ fleetCountLabel(count.Total) }</strong><span>{ fleetStatusLabel(count.Status) }</span></li>
 		}
 	</ul></section>
-	<nav class="collection-tabs" aria-label="Áreas da frota" data-collection-tabs><a href="#repair-requests" aria-current="page">Reparações <span>{ len(page.Repairs) }</span></a><a href="#maintenance-schedule">Manutenção <span>{ len(page.Maintenance) }</span></a><a href="#equipment-inventory">Equipamentos</a></nav>
+	<nav class="collection-tabs" aria-label="Áreas da frota" data-collection-tabs><a href="#repair-requests" aria-current="page">Reparações</a><a href="#maintenance-schedule">Manutenção</a><a href="#equipment-inventory">Equipamentos</a></nav>
 	<section id="repair-requests" class="collection-view collection-tab-panel" data-tab-panel>
 		@components.SectionHeading("Avarias", "Pedidos de reparação pendentes", "Problemas reportados que ainda exigem acompanhamento.") {
-			<span class="collection-count">{ len(page.Repairs) } pendentes</span>
+			<span class="collection-count">{ len(page.Repairs) } nesta página</span>
 		}
 		if len(page.Repairs) == 0 {
-			@components.EmptyState("Sem reparações pendentes", "Não existem pedidos de reparação a exigir acompanhamento.")
+			if page.RepairsPreviousURL != "" {
+				@components.EmptyState("Sem reparações nesta página", "Volte à página anterior para consultar pedidos pendentes.")
+			} else {
+				@components.EmptyState("Sem reparações pendentes", "Não existem pedidos de reparação a exigir acompanhamento.")
+			}
 		}
 		if len(page.Repairs) > 0 {
 			<ul class="record-list collection-list" aria-label="Pedidos de reparação pendentes">
 			for _, repair := range page.Repairs {
-				<li id={ "repair-" + repair.ID } class="record-item record-item--stacked"><div class="record-item__copy"><h3>{ repair.Equipment }</h3><p>{ repair.Description }</p><p class="record-meta">{ repair.ReportedAt }</p>
+				<li id={ "repair-" + repair.ID } class="record-item record-item--stacked"><div class="record-item__copy"><h3>{ repair.Equipment }</h3><p class="record-meta">Reportada em { repair.ReportedAt }</p><p>{ repair.Description }</p>
 					if repair.PhotoURL != "" {
 						<img class="record-thumbnail" src={ repair.PhotoURL } alt="Fotografia da avaria"/>
 					}
@@ -83,15 +87,19 @@ templ fleetContent(page FleetPage) {
 	</section>
 	<section id="maintenance-schedule" class="collection-view collection-tab-panel" data-tab-panel>
 		@components.SectionHeading("Planeamento", "Próximas manutenções", "Intervenções previstas para os próximos 90 dias.") {
-			<span class="collection-count">{ len(page.Maintenance) } agendadas</span>
+			<span class="collection-count">{ len(page.Maintenance) } nesta página</span>
 		}
 		if len(page.Maintenance) == 0 {
-			@components.EmptyState("Sem manutenções agendadas", "Não existem manutenções nos próximos 90 dias.")
+			if page.MaintenancePreviousURL != "" {
+				@components.EmptyState("Sem manutenções nesta página", "Volte à página anterior para consultar as intervenções agendadas.")
+			} else {
+				@components.EmptyState("Sem manutenções agendadas", "Não existem manutenções nos próximos 90 dias.")
+			}
 		}
 		if len(page.Maintenance) > 0 {
 			<ul class="record-list collection-list" aria-label="Próximas manutenções">
 			for _, task := range page.Maintenance {
-				<li id={ "maintenance-" + task.ID } class="record-item record-item--stacked"><div class="record-item__copy"><h3>{ task.Equipment }</h3><p>{ task.Description }</p><p class="record-meta">{ task.ScheduledFor }</p></div><div id={ "maintenance-status-" + task.ID } data-local-status>@components.Badge(fleetStatusLabel(task.Status), fleetStatusTone(task.Status))</div><div id={ "maintenance-action-" + task.ID } class="record-item__actions" data-local-action>@MaintenanceCompletionForm(task, page.Meta.CSRFField, fleetItemReturn(page.ReturnURL, "maintenance-"+task.ID))</div></li>
+				<li id={ "maintenance-" + task.ID } class="record-item record-item--stacked"><div class="record-item__copy"><h3>{ task.Equipment }</h3><p class="record-meta">Agendada para { task.ScheduledFor }</p><p>{ task.Description }</p></div><div id={ "maintenance-status-" + task.ID } data-local-status>@components.Badge(fleetStatusLabel(task.Status), fleetStatusTone(task.Status))</div><div id={ "maintenance-action-" + task.ID } class="record-item__actions" data-local-action>@MaintenanceCompletionForm(task, page.Meta.CSRFField, fleetItemReturn(page.ReturnURL, "maintenance-"+task.ID))</div></li>
 			}
 			</ul>
 		}
@@ -102,7 +110,11 @@ templ fleetContent(page FleetPage) {
 			<span class="collection-count">{ len(page.Equipment) } nesta página</span>
 		}
 		if len(page.Equipment) == 0 {
-			@components.EmptyState("Ainda sem equipamentos", "Os equipamentos registados aparecem aqui.")
+			if page.EquipmentPreviousURL != "" {
+				@components.EmptyState("Sem equipamentos nesta página", "Volte à página anterior para consultar o inventário.")
+			} else {
+				@components.EmptyState("Ainda sem equipamentos", "Os equipamentos registados aparecem aqui.")
+			}
 		}
 		if len(page.Equipment) > 0 {
 			<p id="fleet-comparison-help" class="comparison-region-hint">A tabela pode ser percorrida horizontalmente para comparar todas as colunas.</p>

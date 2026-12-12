@@ -1,0 +1,59 @@
+package pages
+
+import (
+ "fmt"
+
+ "github.com/cfcoimbra/mycfc/ui/components"
+)
+
+type CoachAttendancePeriodSession struct {Title,On,Coach,Self,URL string}
+type CoachAttendancePeriodAthlete struct {
+ Name string
+ Eligible,CoachPresent,CoachAbsent,CoachUnknown,SelfPresent,SelfAbsent,SelfUnknown int
+ History []CoachAttendancePeriodSession
+}
+type CoachAttendancePeriodPage struct {
+ Meta components.PageMeta
+ GroupID,Group,Month string
+ Least bool
+ Athletes []CoachAttendancePeriodAthlete
+}
+templ CoachAttendancePeriodScreen(page CoachAttendancePeriodPage) {
+ @components.Base(page.Meta,coachAttendancePeriodContent(page))
+}
+templ coachAttendancePeriodContent(page CoachAttendancePeriodPage) {
+ <div class="coach-surface" aria-labelledby="attendance-period-title">
+  <h1 id="attendance-period-title">Presenças · { page.Group }</h1>
+  <p>Registo do treinador e relato opcional do atleta são fontes separadas. A ordenação usa apenas «Estive presente» relatado pelo atleta, não presenças confirmadas pelo treinador; atletas sem qualquer relato ficam no fim em ambas as ordens. Por marcar e sem resposta não significam ausência. Só contam sessões já decorridas, ativas, com elegibilidade apurada para a data.</p>
+  <form method="get" action="/admin/treinos/estruturados/presencas" class="task-form">
+   <input type="hidden" name="group_id" value={ page.GroupID }/>
+   <label for="attendance-month">Mês</label>
+   <input type="month" id="attendance-month" name="month" value={ page.Month } required/>
+   <label for="attendance-order">Ordenar por relatos «Estive presente» do atleta</label>
+   <select id="attendance-order" name="order">
+    <option value="most" selected?={ !page.Least }>Mais relatos primeiro</option>
+    <option value="least" selected?={ page.Least }>Menos relatos primeiro</option>
+   </select>
+   <button type="submit" class="action action--secondary">Ver mês</button>
+  </form>
+  if len(page.Athletes)==0 {
+   <p>Sem sessões decorridas e atletas elegíveis neste mês. Não há contagens a apresentar.</p>
+  }
+  <ol class="coach-cards">
+   for _,athlete:=range page.Athletes {
+    <li class="coach-panel">
+     <h2>{ athlete.Name }</h2>
+     <p>Oportunidades elegíveis: { fmt.Sprintf("%d",athlete.Eligible) }. Treinador: { fmt.Sprintf("%d",athlete.CoachPresent) } presente(s), { fmt.Sprintf("%d",athlete.CoachAbsent) } ausente(s), { fmt.Sprintf("%d",athlete.CoachUnknown) } por marcar. Atleta: { fmt.Sprintf("%d",athlete.SelfPresent) } «Estive presente», { fmt.Sprintf("%d",athlete.SelfAbsent) } «Não estive presente», { fmt.Sprintf("%d",athlete.SelfUnknown) } sem resposta.</p>
+     <details><summary>Histórico deste mês</summary><ul>
+      for _,entry:=range athlete.History {
+       <li>{ entry.On } · { entry.Title } · Treinador: { coachAttendanceState(entry.Coach) } · Atleta: { athleteAttendanceState(entry.Self) }. <a href={ templ.SafeURL(entry.URL) }>Abrir registo da sessão</a></li>
+      }
+     </ul></details>
+    </li>
+   }
+  </ol>
+  <a href="/admin/treinos/estruturados">Voltar ao planeamento</a>
+ </div>
+}
+func coachAttendanceState(v string)string {switch v{case "PRESENT":return "Presente";case "ABSENT":return "Ausente";default:return "Por marcar"}}
+func athleteAttendanceState(v string)string {switch v{case "ATTENDED":return "Estive presente";case "NOT_ATTENDED":return "Não estive presente";default:return "Sem resposta"}}
